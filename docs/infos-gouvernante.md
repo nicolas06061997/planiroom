@@ -70,3 +70,4 @@ Escaliers et kots : le dimanche (confirmé). Une 5e fille présente fait les tâ
 - Règle : une étudiante est toujours avec une fixe dans le même bâtiment.
   - Couvent : secteurs A + B (100, 200, 002)
   - Wellness : secteurs C + D (300, 400, 001)
+- Durées des chambres gardées (départ 35 min, arrivée 20 min, raff 15 min) : Cécile corrigera dans Réglages → Ménages si besoin.
