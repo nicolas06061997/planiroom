@@ -20,7 +20,7 @@ import {
   type ReactNode,
 } from "react";
 import { addDays, mondayOf, today } from "./dates";
-import { empreinte, fillesPresentes, repartir } from "./repartition";
+import { empreinte, fillesPresentes, redistribuerFille, repartir } from "./repartition";
 import {
   chambresHotel,
   chambresPourDate,
@@ -35,7 +35,7 @@ import {
 } from "./sampleData";
 import { PARTAGE_ACTIF } from "@/config";
 import { installerJournal } from "./journal";
-import { renvoyerPhotosEnAttente } from "./photos";
+import { renvoyerPhotosEnAttente, supprimerPhoto } from "./photos";
 import { Synchro, type EtatSynchro } from "./sync";
 import { GOUVERNANTE, NICOLAS, type CarteFille, type Donnees, type ISODate, type Message, type Participant, type Profil, type Repartition, type Session, type Shift, type Signalement } from "./types";
 
@@ -181,6 +181,8 @@ interface StoreValue {
   enregistrerHoraire: (employeeId: string, shifts: Shift[]) => void;
   genererRepartition: (date: ISODate) => void;
   modifierCartes: (date: ISODate, fn: (cartes: CarteFille[]) => CarteFille[]) => void;
+  /** Une fille absente de dernière minute : congé ce jour-là + ses tâches données aux autres présentes. */
+  redistribuerAbsence: (date: ISODate, employeeId: string) => void;
   envoyerRepartition: (date: ISODate) => void;
   reinitialiser: () => void;
   envoyerMessage: (conversationId: string, auteur: Participant, texte: string, photo?: Message["photo"]) => Message | null;
@@ -246,6 +248,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Journal des erreurs de ce téléphone (onglet Suivi de Nicolas).
   useEffect(() => installerJournal(), []);
 
+  // Nettoyage auto (une fois par jour) : les photos de chat de plus de 30 jours sont supprimées
+  // (téléphone + Firebase) pour ne pas remplir le stockage. Les captures Shifter ne sont pas gardées.
+  useEffect(() => {
+    if (!pret) return;
+    const CLE = "planiroom:nettoyage";
+    try {
+      if (localStorage.getItem(CLE) === today()) return;
+      localStorage.setItem(CLE, today());
+    } catch {}
+    const limite = Date.now() - 30 * 24 * 3600 * 1000;
+    const vieilles = donnees.messages.filter((m) => m.photo && Date.parse(m.envoyeLe) < limite);
+    if (vieilles.length === 0) return;
+    vieilles.forEach((m) => m.photo && supprimerPhoto(m.photo.id));
+    setDonnees((d) => ({
+      ...d,
+      messages: d.messages.map((m) =>
+        m.photo && Date.parse(m.envoyeLe) < limite
+          ? { ...m, photo: undefined, texte: m.texte || "📷 Photo expirée (gardée 30 jours)" }
+          : m
+      ),
+    }));
+  }, [pret, donnees.messages]);
+
   const enregistrerHoraire = useCallback((employeeId: string, shifts: Shift[]) => {
     setDonnees((d) => {
       const dates = new Set(shifts.map((s) => s.date));
@@ -295,6 +320,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     []
   );
+
+  const redistribuerAbsence = useCallback((date: ISODate, employeeId: string) => {
+    setDonnees((d) => {
+      const r = d.repartitions[date];
+      if (!r) return d;
+      // 1. La fille passe en congé ce jour-là (absente partout : horaire, binôme…).
+      const shifts = d.shifts.map((s) =>
+        s.employeeId === employeeId && s.date === date ? { ...s, conge: true, debut: null, fin: null } : s
+      );
+      const d2 = { ...d, shifts };
+      // 2. Ses chambres et tâches vont aux autres présentes, le reste ne bouge pas.
+      const cartes = redistribuerFille(d2, date, r.cartes, employeeId);
+      const { auto: _auto, ...reste } = r; // eslint-disable-line @typescript-eslint/no-unused-vars
+      return { ...d2, repartitions: { ...d2.repartitions, [date]: { ...reste, cartes } } };
+    });
+  }, []);
 
   const envoyerRepartition = useCallback((date: ISODate) => {
     setDonnees((d) => {
@@ -388,6 +429,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       enregistrerHoraire,
       genererRepartition,
       modifierCartes,
+      redistribuerAbsence,
       envoyerRepartition,
       reinitialiser,
       envoyerMessage,
@@ -409,6 +451,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       enregistrerHoraire,
       genererRepartition,
       modifierCartes,
+      redistribuerAbsence,
       envoyerRepartition,
       reinitialiser,
       envoyerMessage,

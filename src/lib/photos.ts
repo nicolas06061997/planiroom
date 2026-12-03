@@ -102,6 +102,23 @@ export async function renvoyerPhotosEnAttente() {
   ecrireAttente(restantes);
 }
 
+/** Supprime une photo (nettoyage des vieilles photos de chat) : mémoire + téléphone + Firebase. */
+export async function supprimerPhoto(id: string) {
+  memoire.delete(id);
+  const db = await ouvrir();
+  if (db) {
+    try {
+      const t = db.transaction(MAGASIN, "readwrite");
+      t.objectStore(MAGASIN).delete(id);
+    } catch {}
+  }
+  if (PARTAGE_ACTIF) {
+    try {
+      await fetch(urlPhoto(id), { method: "DELETE" });
+    } catch {}
+  }
+}
+
 /** Contenu d'une photo : mémoire, puis téléphone, puis Firebase (une seule fois). */
 export async function chargerPhoto(id: string): Promise<string | null> {
   if (memoire.has(id)) return memoire.get(id)!;

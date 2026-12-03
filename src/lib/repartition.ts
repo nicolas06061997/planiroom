@@ -13,7 +13,7 @@
  *     puis à la moins chargée PAR RAPPORT à son temps disponible.
  *  5. Tâches « si le temps le permet » : seulement s'il reste assez de temps.
  */
-import { addDays, dureeShift, jourSemaine } from "./dates";
+import { addDays, dureeShift, jourSemaine, mondayOf, today } from "./dates";
 import { BATIMENTS, batimentDe } from "./types";
 import type {
   CarteFille,
@@ -337,4 +337,88 @@ export function repartir(d: Donnees, date: ISODate): CarteFille[] {
   }
 
   return etat.map((e) => e.carte);
+}
+
+/**
+ * Redistribue les chambres et tâches d'une fille (absente de dernière minute) aux AUTRES
+ * filles présentes, sans refaire toute la répartition (le reste, déjà personnalisé, ne bouge pas).
+ * Sa carte est retirée. Les tâches « tout le monde » ne sont pas recopiées (chacune a déjà la sienne).
+ */
+export function redistribuerFille(d: Donnees, date: ISODate, cartes: CarteFille[], employeeId: string): CarteFille[] {
+  const partante = cartes.find((c) => c.employeeId === employeeId);
+  if (!partante) return cartes;
+
+  const chambresById = new Map(d.chambres.map((c) => [c.id, c]));
+  const tacheById = new Map(d.taches.map((t) => [t.id, t]));
+
+  type Etat = { carte: CarteFille; capacite: number; charge: number };
+  const etat: Etat[] = cartes
+    .filter((c) => c.employeeId !== employeeId)
+    .map((c) => {
+      const s = shiftDe(d, c.employeeId, date);
+      const cap = s && !s.conge ? capacite(d, s) : 0;
+      return {
+        carte: { ...c, chambres: [...c.chambres], taches: [...c.taches] },
+        capacite: Math.max(cap, 1),
+        charge: chargeCarte(d, c),
+      };
+    });
+  if (etat.length === 0) return cartes; // personne pour reprendre : on ne touche à rien
+
+  // On donne de préférence à celles qui travaillent encore ; sinon, à n'importe laquelle.
+  const presentes = etat.filter((e) => e.capacite > 1);
+  const cible = presentes.length ? presentes : etat;
+  const ratio = (e: Etat, ajout: number) => (e.charge + ajout) / e.capacite;
+  const memeBat = (e: Etat, bat: ReturnType<typeof batimentDe>) => !!e.carte.secteur && batimentDe(e.carte.secteur) === bat;
+
+  // Chambres : les plus longues d'abord, de préférence à une fille du même bâtiment.
+  for (const ch of [...partante.chambres].sort((a, b) => dureeMenage(d, b.type) - dureeMenage(d, a.type))) {
+    const info = chambresById.get(ch.chambreId);
+    const bat = info ? batimentDe(info.secteurs?.[0]) : undefined;
+    const duree = dureeMenage(d, ch.type);
+    const prefere = cible.filter((e) => bat && memeBat(e, bat));
+    const choix = [...(prefere.length ? prefere : cible)].sort((a, b) => ratio(a, duree) - ratio(b, duree))[0];
+    if (!choix.carte.chambres.some((x) => x.chambreId === ch.chambreId))
+      choix.carte.chambres.push({ chambreId: ch.chambreId, type: ch.type, fait: false });
+    choix.charge += duree;
+  }
+
+  // Tâches.
+  for (const t of partante.taches) {
+    const tache = tacheById.get(t.tacheId);
+    if (!tache || tache.genre === "tous") continue; // « tout le monde » : chacune a déjà la sienne
+    const duree = tache.dureeMin;
+    let liste = cible;
+    if (tache.genre === "secteur") {
+      const bat = batimentDe(tache.secteur);
+      const p = cible.filter((e) => bat && memeBat(e, bat));
+      if (p.length) liste = p;
+    }
+    const choix = [...liste].sort((a, b) => ratio(a, duree) - ratio(b, duree))[0];
+    if (tache.genre === "calme" && choix.charge + duree > choix.capacite) continue; // « si le temps » : on laisse tomber
+    if (!choix.carte.taches.some((x) => x.tacheId === t.tacheId)) choix.carte.taches.push({ tacheId: t.tacheId, fait: false });
+    choix.charge += duree;
+  }
+
+  for (const e of etat) {
+    e.carte.chambres.sort((a, b) =>
+      (chambresById.get(a.chambreId)?.numero ?? "").localeCompare(chambresById.get(b.chambreId)?.numero ?? "")
+    );
+    e.carte.taches.sort((a, b) => rangTache(tacheById.get(a.tacheId)).localeCompare(rangTache(tacheById.get(b.tacheId))));
+  }
+  return etat.map((e) => e.carte);
+}
+
+/**
+ * La semaine suivante est-elle encore vide pour cette fille (horaire pas encore envoyé) ?
+ * Sert au rappel du dimanche.
+ */
+export function semaineSuivanteVide(d: Donnees, employeeId: string, date: ISODate = today()): boolean {
+  const lundiProchain = mondayOf(addDays(mondayOf(date), 7));
+  return !d.envois.some((e) => e.employeeId === employeeId && e.lundi === lundiProchain);
+}
+
+/** Les filles (actives) dont la semaine suivante est encore vide. */
+export function fillesSansHoraireSuivant(d: Donnees, date: ISODate = today()) {
+  return d.employees.filter((e) => e.actif && semaineSuivanteVide(d, e.id, date));
 }

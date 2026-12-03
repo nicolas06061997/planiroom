@@ -63,7 +63,7 @@ export function FeuilleApparence({ ouverte, onFermer }: { ouverte: boolean; onFe
     if (!f) return;
     setErreur(null);
     try {
-      const img = await preparerImage(f, 1400, 0.72);
+      const img = await preparerImage(f, 1080, 0.7); // fond d'écran : plein écran mais compressé
       const id = `fond-${moi ?? "inconnu"}-${Date.now().toString(36)}`;
       if (!changerFond({ ...fond, photo: img.apercu, id })) {
         setErreur("Cette photo est trop lourde pour ce téléphone.");

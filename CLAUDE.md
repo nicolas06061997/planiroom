@@ -61,6 +61,20 @@ Le design s'inspire de l'appli Céline (carte d'accueil en dégradé, cartes tr�
   ou cochée (modifierCartes retire `auto`). Rotation : historique pondéré (récent compte plus) + `hasard()` déterministe.
   Journée type (docs) : pauses `reglages.pauseMatinMin` (dès 4 h) + `pauseMin` midi (dès 6 h).
   Liste réelle dans `docs/infos-gouvernante.md` et `tachesHotel()` ; anciennes données migrées via `Donnees.modele` (normaliser).
+  Absence de dernière minute : bouton « X est absente » sur chaque carte (mode édition, ≥ 2 cartes) →
+  `redistribuerAbsence(date, employeeId)` (store) → `redistribuerFille()` (repartition.ts) : passe la fille en congé,
+  partage ses chambres/tâches entre les autres présentes (même bâtiment de préférence, saute les tâches « tous »,
+  lâche les « calme » si plus de temps), retire sa carte, retire `auto`. Le reste de la répartition ne bouge pas.
+- Images : toutes compressées sur le téléphone avant envoi (`src/lib/image.ts`, `preparerImage`). Chat 800 px / JPEG 70 %
+  (`messages/conversation`), fond d'écran 1080 px / 70 % (`Apparence.tsx`). Captures Shifter gardées en plus haute
+  résolution (lisibilité OCR, pas stockées dans Firebase). Nettoyage auto (store, 1×/jour via `planiroom:nettoyage`) :
+  photos de chat de plus de 30 jours supprimées (`supprimerPhoto` : mémoire + IndexedDB + Firebase DELETE), le message
+  garde « 📷 Photo expirée (gardée 30 jours) ».
+- Rappel du dimanche : `semaineSuivanteVide(d, employeeId)` / `fillesSansHoraireSuivant(d)` (repartition.ts).
+  Dans l'appli : bandeau dans `/horaire` dès vendredi si la semaine suivante est vide (filles seulement, pas admin).
+  Vraie notification push « dimanche 18 h » : `serveur/rappel-horaire.ts` (Web Push, à héberger ; calcule lundi prochain
+  en Europe/Brussels, envoie seulement aux filles sans envoi, anti-doublon `rappels-envoyes/`). Pas encore hébergé →
+  seul le bandeau marche pour l'instant.
 - Lecture des captures : `serveur/lire-horaire.ts` (API Claude vision, à héberger à part), client `src/lib/lecture.ts` (démo sans LECTURE_URL).
 - Sans internet : `scripts/precache.mjs` (lancé par `npm run build`) écrit `out/precache.json` ; `public/sw.js` télécharge
   toute l'appli à l'installation, fichiers statiques depuis le téléphone, pages réseau 2,5 s puis téléphone

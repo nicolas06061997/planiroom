@@ -23,7 +23,7 @@ import {
 import { preparerImage } from "@/lib/image";
 import { lireCapture } from "@/lib/lecture";
 import type { JourLu } from "@/lib/lectureHoraire";
-import { shiftDe } from "@/lib/repartition";
+import { semaineSuivanteVide, shiftDe } from "@/lib/repartition";
 import { estChef, useStore } from "@/lib/store";
 
 type Etape = "repos" | "lecture" | "verification" | "envoye";
@@ -173,6 +173,16 @@ export default function HorairePage() {
                 <PencilLine className="h-4.5 w-4.5" /> Saisir à la main ✍️
               </button>
             </CarteAccueil>
+
+            {/* Rappel « envoie ton horaire » : pour une fille, le week-end, si sa semaine suivante est vide. */}
+            {!estAdmin && employeeId && jourSemaine(today()) >= 5 && semaineSuivanteVide(donnees, employeeId) && (
+              <div className="mt-4 flex items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-4 text-[15px] text-amber-900">
+                <span className="text-xl leading-none">📸</span>
+                <p className="flex-1">
+                  Pense à envoyer ton horaire de la <span className="font-semibold">semaine prochaine</span> (capture Shifter).
+                </p>
+              </div>
+            )}
 
             {erreur && <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[15px] text-red-800">{erreur}</p>}
 

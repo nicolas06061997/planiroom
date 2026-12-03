@@ -97,7 +97,7 @@ function Conversation() {
     if (!f) return;
     setPhotoErreur(null);
     try {
-      const img = await preparerImage(f, 1280, 0.75);
+      const img = await preparerImage(f, 800, 0.7); // chat : léger, gardé dans Firebase
       setPhoto({ src: img.apercu, l: img.largeur, h: img.hauteur });
     } catch {
       setPhotoErreur("Cette photo n'a pas pu être ouverte.");

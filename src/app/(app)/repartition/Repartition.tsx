@@ -36,7 +36,7 @@ const STYLE_CHIP: Record<TypeMenage, string> = {
 
 export function Repartition({ date }: { date: string }) {
   const router = useRouter();
-  const { donnees, session, genererRepartition, modifierCartes, envoyerRepartition } = useStore();
+  const { donnees, session, genererRepartition, modifierCartes, redistribuerAbsence, envoyerRepartition } = useStore();
   const [edition, setEdition] = useState(false);
   const [editeurChambres, setEditeurChambres] = useState(false);
   const [selection, setSelection] = useState<Element | null>(null);
@@ -44,6 +44,8 @@ export function Repartition({ date }: { date: string }) {
   /** Fille à qui la gouvernante ajoute une tâche / change le secteur. */
   const [ajoutPour, setAjoutPour] = useState<string | null>(null);
   const [secteurPour, setSecteurPour] = useState<string | null>(null);
+  /** Fille déclarée absente (de dernière minute) : confirmation avant de donner ses tâches aux autres. */
+  const [absentePour, setAbsentePour] = useState<string | null>(null);
 
   useEffect(() => {
     if (session && !estChef(session)) router.replace("/mes-taches/");
@@ -399,6 +401,16 @@ export function Repartition({ date }: { date: string }) {
                         })}
                       </div>
                     )}
+
+                    {edition && rep.cartes.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setAbsentePour(carte.employeeId)}
+                        className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-conge-clair text-[14px] font-semibold text-conge"
+                      >
+                        <UserRoundX className="h-4.5 w-4.5" /> {emp.prenom} est absente
+                      </button>
+                    )}
                   </Carte>
                 );
               })}
@@ -488,6 +500,35 @@ export function Repartition({ date }: { date: string }) {
           </>
         )}
       </Page>
+
+      <Feuille
+        ouverte={!!absentePour}
+        onFermer={() => setAbsentePour(null)}
+        titre={`${donnees.employees.find((e) => e.id === absentePour)?.prenom ?? ""} est absente ?`}
+        pied={
+          <div className="flex gap-2.5">
+            <Bouton variante="secondaire" className="flex-1" onClick={() => setAbsentePour(null)}>
+              Annuler
+            </Bouton>
+            <Bouton
+              variante="danger"
+              className="flex-1"
+              icone={<UserRoundX className="h-4.5 w-4.5" />}
+              onClick={() => {
+                if (absentePour) redistribuerAbsence(date, absentePour);
+                setAbsentePour(null);
+              }}
+            >
+              Confirmer
+            </Bouton>
+          </div>
+        }
+      >
+        <p className="text-[15px] leading-relaxed text-texte">
+          Elle passe en congé pour ce jour, et ses chambres et tâches sont partagées entre les autres filles présentes.
+          Le reste de la répartition ne change pas. Vous pourrez encore ajuster à la main ensuite.
+        </p>
+      </Feuille>
 
       <Feuille
         ouverte={!!ajoutPour}
