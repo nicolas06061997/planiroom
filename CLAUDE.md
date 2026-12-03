@@ -80,5 +80,8 @@ Le design s'inspire de l'appli Céline (carte d'accueil en dégradé, cartes tr�
   ⚙️ → « Signaler un problème ou une idée », `components/Signalement.tsx`), vérifications (`lib/verifications.ts`),
   journal d'erreurs du téléphone (`lib/journal.ts`, `planiroom:erreurs`, 418 ignorée), chiffres, outils.
 
+- Confidentialité des horaires : les filles ne voient QUE leurs propres horaires (pas d'onglet Planning, /planning redirige
+  vers /horaire). `CarteSemaineEquipe` (un jour à la fois, liste avec heures + congés) seulement pour gouvernante / Nicolas.
+
 ## Vérifier avant de livrer
 `npx tsc --noEmit`, `npx next build`, puis captures Playwright sur iPhone SE, iPhone 13 et Galaxy (servir `out/`).

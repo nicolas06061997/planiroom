@@ -176,12 +176,17 @@ export default function HorairePage() {
 
             {erreur && <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[15px] text-red-800">{erreur}</p>}
 
-            <div className="mt-4">
-              <CarteSemaineEquipe />
-            </div>
-            <div className="mt-3">
-              <ChiffresSemaine />
-            </div>
+            {/* Les horaires des collègues : seulement pour la gouvernante et Nicolas. */}
+            {estAdmin && (
+              <>
+                <div className="mt-4">
+                  <CarteSemaineEquipe />
+                </div>
+                <div className="mt-3">
+                  <ChiffresSemaine />
+                </div>
+              </>
+            )}
 
             <TitreSection
               action={

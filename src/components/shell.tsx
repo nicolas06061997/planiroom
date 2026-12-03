@@ -49,13 +49,16 @@ export function BarreNavigation() {
   const { donnees, session } = useStore();
   const nonLus = useTotalNonLus(donnees, moiDe(session));
   const admin = session?.role === "admin";
+  // Les filles n'ont pas l'onglet Planning (horaires des collègues) : seulement leurs propres horaires.
   const onglets = admin
     ? [...ONGLETS.map((o) => (o.href === "/mes-taches/" ? { ...o, label: "Tâches" } : o)), ONGLET_SUIVI]
-    : ONGLETS;
+    : estChef(session)
+      ? ONGLETS
+      : ONGLETS.filter((o) => o.href !== "/planning/");
   const aRegler = admin ? (donnees.signalements ?? []).filter((x) => !x.regle).length : 0;
   return (
     <nav aria-label="Navigation principale" className="verre-blanc pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-black/5 shadow-nav">
-      <ul className={cx("mx-auto grid max-w-2xl px-1", admin ? "grid-cols-5" : "grid-cols-4")}>
+      <ul className={cx("mx-auto grid max-w-2xl px-1", onglets.length === 5 ? "grid-cols-5" : onglets.length === 3 ? "grid-cols-3" : "grid-cols-4")}>
         {onglets.map(({ href, label, icone: Icone, actifSi }) => {
           const actif = actifSi.some((p) => pathname.startsWith(p));
           return (
