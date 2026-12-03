@@ -56,6 +56,9 @@ Le design s'inspire de l'appli Céline (carte d'accueil en dégradé, cartes tr�
   une/tournante (`personnes`, rotation 28 jours, variantes liées par `groupe`), tous, secteur, calme (s'il reste du temps).
   Bâtiments (`BATIMENTS` dans types.ts) : Couvent = A+B, Wellness = C+D ; une étudiante (`Employee.statut`) toujours avec une fixe
   dans son bâtiment (choix des secteurs par essai de toutes les combinaisons, `alertesBatiments`). Gouvernante : `reglages.nomGouvernante`.
+  Répartition AUTOMATIQUE (`repartitionsAuto` dans store.tsx, réglage `reglages.repartitionAuto`, oui par défaut) : aujourd'hui
+  + 13 jours, envoyée directement ; `Repartition.auto` = `empreinte()` des infos ; refaite si elles changent, sauf si modifiée
+  ou cochée (modifierCartes retire `auto`). Rotation : historique pondéré (récent compte plus) + `hasard()` déterministe.
   Journée type (docs) : pauses `reglages.pauseMatinMin` (dès 4 h) + `pauseMin` midi (dès 6 h).
   Liste réelle dans `docs/infos-gouvernante.md` et `tachesHotel()` ; anciennes données migrées via `Donnees.modele` (normaliser).
 - Lecture des captures : `serveur/lire-horaire.ts` (API Claude vision, à héberger à part), client `src/lib/lecture.ts` (démo sans LECTURE_URL).

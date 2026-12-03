@@ -100,6 +100,8 @@ export interface Reglages {
   pauseMin: number;
   /** Pause du matin (minutes), après le nettoyage commun, déduite des journées de 4 h ou plus. */
   pauseMatinMin?: number;
+  /** Répartition faite et envoyée automatiquement (par défaut : oui). */
+  repartitionAuto?: boolean;
   /** Prénom de la gouvernante (affiché dans les messages et à la connexion). */
   nomGouvernante?: string;
 }
@@ -156,6 +158,11 @@ export interface Repartition {
   cartes: CarteFille[];
   creeeLe: string;
   envoyeeLe?: string;
+  /**
+   * Faite automatiquement : « empreinte » des infos utilisées (horaires, chambres, tâches…).
+   * Si elles changent, l'appli refait la répartition (tant que rien n'est coché ni modifié à la main).
+   */
+  auto?: string;
 }
 
 /** Une personne dans le chat : l'id d'une fille, ou "gouvernante". */

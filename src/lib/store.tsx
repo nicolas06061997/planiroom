@@ -19,8 +19,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { mondayOf } from "./dates";
-import { repartir } from "./repartition";
+import { addDays, mondayOf, today } from "./dates";
+import { empreinte, fillesPresentes, repartir } from "./repartition";
 import {
   chambresHotel,
   chambresPourDate,
@@ -36,7 +36,7 @@ import {
 import { PARTAGE_ACTIF } from "@/config";
 import { renvoyerPhotosEnAttente } from "./photos";
 import { Synchro, type EtatSynchro } from "./sync";
-import { GOUVERNANTE, type CarteFille, type Donnees, type ISODate, type Message, type Participant, type Profil, type Session, type Shift } from "./types";
+import { GOUVERNANTE, type CarteFille, type Donnees, type ISODate, type Message, type Participant, type Profil, type Repartition, type Session, type Shift } from "./types";
 
 const CLE_DONNEES = "planiroom:donnees";
 const CLE_SESSION = "planiroom:session";
@@ -112,6 +112,45 @@ export function normaliser(d: Donnees): Donnees {
     ];
   }
   return n;
+}
+
+const JOURS_AUTO = 14;
+
+function nouvelleRepartition(d: Donnees, date: ISODate): Repartition {
+  const auto = d.reglages.repartitionAuto !== false;
+  const maintenant = new Date().toISOString();
+  return {
+    date,
+    statut: auto ? "envoyee" : "brouillon",
+    cartes: repartir(d, date),
+    creeeLe: maintenant,
+    ...(auto ? { envoyeeLe: maintenant, auto: empreinte(d, date) } : {}),
+  };
+}
+
+/**
+ * Fait (ou refait) les répartitions automatiques qui manquent ou ne sont plus à jour.
+ * Renvoie les nouvelles données, ou null si rien ne change.
+ */
+export function repartitionsAuto(d: Donnees): Donnees | null {
+  if (d.reglages.repartitionAuto === false) return null;
+  let n = d;
+  const debut = today();
+  for (let i = 0; i < JOURS_AUTO; i++) {
+    const date = addDays(debut, i);
+    const r = n.repartitions[date];
+    if (r && !r.auto) continue; // modifiée à la main, cochée, ou faite par la gouvernante
+    if (fillesPresentes(n, date).length === 0) {
+      if (r) {
+        const { [date]: _retire, ...reste } = n.repartitions; // eslint-disable-line @typescript-eslint/no-unused-vars
+        n = { ...n, repartitions: reste };
+      }
+      continue;
+    }
+    if (r && r.auto === empreinte(n, date)) continue;
+    n = { ...n, repartitions: { ...n.repartitions, [date]: nouvelleRepartition(n, date) } };
+  }
+  return n === d ? null : n;
 }
 
 /** Données gardées sur ce téléphone, ou null s'il n'y en a pas (premier lancement, téléphone vidé…). */
@@ -222,28 +261,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const genererRepartition = useCallback((date: ISODate) => {
-    setDonnees((d) => ({
-      ...d,
-      repartitions: {
-        ...d.repartitions,
-        [date]: {
-          date,
-          statut: "brouillon",
-          cartes: repartir(d, date),
-          creeeLe: new Date().toISOString(),
-        },
-      },
-    }));
+    setDonnees((d) => ({ ...d, repartitions: { ...d.repartitions, [date]: nouvelleRepartition(d, date) } }));
   }, []);
+
+  // Répartition automatique : chaque jour avec des horaires (aujourd'hui et les 2 semaines suivantes)
+  // est réparti et envoyé tout seul, dans l'ordre des jours pour que la rotation tienne compte des précédents.
+  useEffect(() => {
+    if (!pret || attenteDonnees) return;
+    const maj = repartitionsAuto(donnees);
+    if (maj) setDonnees(maj);
+  }, [pret, attenteDonnees, donnees]);
 
   const modifierCartes = useCallback(
     (date: ISODate, fn: (cartes: CarteFille[]) => CarteFille[]) => {
       setDonnees((d) => {
         const r = d.repartitions[date];
         if (!r) return d;
+        // Modifiée à la main ou cochée : l'appli ne la refait plus toute seule.
+        const { auto: _auto, ...reste } = r; // eslint-disable-line @typescript-eslint/no-unused-vars
         return {
           ...d,
-          repartitions: { ...d.repartitions, [date]: { ...r, cartes: fn(r.cartes) } },
+          repartitions: { ...d.repartitions, [date]: { ...reste, cartes: fn(r.cartes) } },
         };
       });
     },

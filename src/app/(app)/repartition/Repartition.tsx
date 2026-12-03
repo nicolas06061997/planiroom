@@ -138,7 +138,7 @@ export function Repartition({ date }: { date: string }) {
 
         <CarteAccueil
           className="mt-4 animate-apparition"
-          surtitre={rep ? (rep.statut === "envoyee" ? "Envoyée aux filles" : "Brouillon") : "Pas encore répartie"}
+          surtitre={rep ? (rep.auto ? "Faite automatiquement · envoyée" : rep.statut === "envoyee" ? "Envoyée aux filles" : "Brouillon") : "Pas encore répartie"}
           titre={formatJourMoyen(date)}
           sousTitre={`${formatDuree(totalMinutes)} de travail estimé`}
           droite={

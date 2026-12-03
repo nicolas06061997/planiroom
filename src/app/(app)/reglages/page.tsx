@@ -678,6 +678,24 @@ function ReglagesGeneral() {
         </div>
       </Carte>
 
+      <TitreSection>🔀 Répartition</TitreSection>
+      <Carte className="p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[15px] font-semibold text-encre">Automatique</p>
+            <p className="text-[13px] leading-snug text-doux">
+              Chaque jour est réparti et envoyé tout seul. Les tâches tournent au hasard, sans redonner toujours la même chose à
+              la même personne. On peut toujours modifier à la main.
+            </p>
+          </div>
+          <Interrupteur
+            actif={donnees.reglages.repartitionAuto !== false}
+            onChange={(v) => modifier((d) => ({ ...d, reglages: { ...d.reglages, repartitionAuto: v } }))}
+            label="Répartition automatique"
+          />
+        </div>
+      </Carte>
+
       <TitreSection>💾 Sauvegarde</TitreSection>
       <Carte className="p-4">
         <p className="text-[14px] leading-relaxed text-doux">

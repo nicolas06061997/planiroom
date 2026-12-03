@@ -88,8 +88,11 @@ const cleRotation = (t: Tache) => t.groupe ?? t.id;
 function historique(d: Donnees, date: ISODate) {
   const taches = new Map<string, number>();
   const secteurs = new Map<string, number>();
-  const ajouter = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
+  // Les jours récents comptent plus : hier ≈ 1, il y a 4 semaines ≈ 0.
+  let poids = 1;
+  const ajouter = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + poids);
   for (let i = 1; i <= JOURS_HISTORIQUE; i++) {
+    poids = (JOURS_HISTORIQUE + 1 - i) / JOURS_HISTORIQUE;
     const r = d.repartitions[addDays(date, -i)];
     if (!r) continue;
     for (const carte of r.cartes) {
@@ -104,6 +107,34 @@ function historique(d: Donnees, date: ISODate) {
     tache: (employeeId: string, t: Tache) => taches.get(`${employeeId}|${cleRotation(t)}`) ?? 0,
     secteur: (employeeId: string, s: string) => secteurs.get(`${employeeId}|${s}`) ?? 0,
   };
+}
+
+/** Différence négligeable → égalité. */
+const ecart = (x: number) => (Math.abs(x) > 0.01 ? x : 0);
+
+/** Petit nombre « au hasard » mais toujours le même pour une même clé (même résultat sur tous les téléphones). */
+function hasard(cle: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < cle.length; i++) {
+    h ^= cle.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 13;
+  h = Math.imul(h, 0x5bd1e995);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+/** Empreinte des infos qui servent à répartir un jour (pour savoir s'il faut refaire la répartition). */
+export function empreinte(d: Donnees, date: ISODate): string {
+  const filles = fillesPresentes(d, date).map((f) => [f.employee.id, f.employee.statut, f.capacite]);
+  const chambres = (d.chambresDuJour[date] ?? []).map((c) => {
+    const ch = d.chambres.find((x) => x.id === c.chambreId);
+    return [c.chambreId, c.type, ch?.active, ch?.secteurs];
+  });
+  const taches = tachesDuJour(d, date).map((t) => [t.id, t.dureeMin, t.genre, t.personnes, t.secteur, t.penible, t.heure]);
+  const texte = JSON.stringify([filles, chambres, taches, d.menages.map((m) => m.dureeMin)]);
+  return Math.floor(hasard(texte) * 1e12).toString(36) + texte.length.toString(36);
 }
 
 /** Ordre d'affichage des tâches sur une carte : matin (par heure), puis les autres, « si le temps » à la fin. */
@@ -260,8 +291,8 @@ export function repartir(d: Donnees, date: ISODate): CarteFille[] {
     const choix = [...etat].sort(
       (a, b) =>
         Number(a.matin) - Number(b.matin) ||
-        hist.tache(a.fille.employee.id, t) - hist.tache(b.fille.employee.id, t) ||
-        ratio(a, t.dureeMin) - ratio(b, t.dureeMin)
+        ecart(hist.tache(a.fille.employee.id, t) - hist.tache(b.fille.employee.id, t)) ||
+        hasard(`${date}|${t.id}|${a.fille.employee.id}`) - hasard(`${date}|${t.id}|${b.fille.employee.id}`)
     )[0];
     donner(choix, t);
   }
@@ -276,8 +307,12 @@ export function repartir(d: Donnees, date: ISODate): CarteFille[] {
       .sort((a, b) => {
         if (t.penible) {
           const h = hist.tache(a.fille.employee.id, t) - hist.tache(b.fille.employee.id, t);
-          if (h !== 0) return h;
+          if (Math.abs(h) > 0.01) return h;
           if (a.penibles !== b.penibles) return a.penibles - b.penibles;
+          // À égalité : un peu de hasard, en évitant quand même les journées déjà pleines.
+          const r = ratio(a, t.dureeMin) - ratio(b, t.dureeMin);
+          if (Math.abs(r) > 0.15) return r;
+          return hasard(`${date}|${t.id}|${a.fille.employee.id}`) - hasard(`${date}|${t.id}|${b.fille.employee.id}`);
         }
         return ratio(a, t.dureeMin) - ratio(b, t.dureeMin);
       })
