@@ -2,7 +2,7 @@
 
 /** Composants liés au métier (types de ménage, charge de travail…). */
 import { formatDuree } from "@/lib/dates";
-import type { TypeMenage } from "@/lib/types";
+import type { Tache, TypeMenage } from "@/lib/types";
 import { Pastille, Progression } from "./ui";
 
 const TON: Record<TypeMenage, "depart" | "arrivee" | "raff"> = {
@@ -38,4 +38,17 @@ export function BarreCharge({ charge, capacite }: { charge: number; capacite: nu
       <Progression valeur={charge} max={capacite} depasse={depasse} />
     </div>
   );
+}
+
+
+/** Petite étiquette selon la façon dont la tâche est donnée. */
+
+export function etiquetteTache(t: Tache | undefined): string | null {
+  if (!t) return null;
+  if (t.genre === "matin") return t.heure ? t.heure.replace(":", "h") : "Matin";
+  if (t.genre === "tous") return "Tout le monde";
+  if (t.genre === "calme") return "Si le temps";
+  if (t.genre === "secteur") return t.secteur ? `Secteur ${t.secteur}` : null;
+  if (t.penible) return "Tournante";
+  return null;
 }

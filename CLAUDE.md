@@ -51,7 +51,10 @@ Le design s'inspire de l'appli Céline (carte d'accueil en dégradé, cartes tr�
 - Apparence : couleur par téléphone (`src/lib/theme.ts`, variables CSS `--c-*` posées par un script dans <head>, terracotta
   par défaut), fond doux ou photo (`Apparence.tsx`). Les `Feuille` et l'écran d'installation passent par un portail (`document.body`).
 - Emojis autorisés (demande de l'utilisateur, comme Céline) dans les titres ; icônes lucide pour les boutons.
-- Répartition : `src/lib/repartition.ts` (charge / temps disponible, rotation des tâches pénibles sur 28 jours, étages groupés).
+- Répartition : `src/lib/repartition.ts`. Secteurs de chambres A–D (`Chambre.secteurs`, 002 = A ou B), une fille par secteur
+  (elle garde de préférence le même), `CarteFille.secteur`. Tâches typées par `Tache.genre` : matin (une par fille, `heure`),
+  une/tournante (`personnes`, rotation 28 jours, variantes liées par `groupe`), tous, secteur, calme (s'il reste du temps).
+  Liste réelle dans `docs/infos-gouvernante.md` et `tachesHotel()` ; anciennes données migrées via `Donnees.modele` (normaliser).
 - Lecture des captures : `serveur/lire-horaire.ts` (API Claude vision, à héberger à part), client `src/lib/lecture.ts` (démo sans LECTURE_URL).
 - Sans internet : `scripts/precache.mjs` (lancé par `npm run build`) écrit `out/precache.json` ; `public/sw.js` télécharge
   toute l'appli à l'installation, fichiers statiques depuis le téléphone, pages réseau 2,5 s puis téléphone

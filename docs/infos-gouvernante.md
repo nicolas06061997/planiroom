@@ -1,10 +1,20 @@
 # Infos de la gouvernante (feuilles manuscrites reçues le 3/12/2026)
 
-Transcription à faire valider. Les « ? » sont des points à confirmer.
+Transcription validée par l'utilisateur (réponses du 3/12/2026) :
+- la chambre raturée est la 210 ;
+- 002 : fille A ou fille B ;
+- escalier du personnel = fille A, escalier client = fille B ;
+- kots : chaque fille fait le(s) kot(s) de son étage (A = 1er, B = 2e, C = 3e, D = 4e) ;
+- mardi : 2 filles font la salle de sport, les autres font autre chose ;
+- les 4 tâches du matin : une par fille, avant les chambres ;
+- la 5e personne du jour est la gouvernante : pas de chambres ce jour-là ;
+- durées : inconnues → estimations dans l'appli (Réglages → Tâches).
+
+Pas encore confirmé : jour des escaliers et des kots (mis le dimanche, d'après la feuille).
 
 ## Chambres (4 secteurs, 1 fille chacun)
 - Secteur A : 101, 102, 103, 104, 105, 106, 107, 108, 109
-- Secteur B : 110, 117, 201, 202, 203, 204, 205, 206 (? chiffre raturé)
+- Secteur B : 110, 117, 201, 202, 203, 204, 205, 210
 - Secteur C : 301, 302, 303, 304, 305, 306, 307, 308
 - Secteur D : 001, 310, 404, 405, 406, 407, 408
 - 002 : partagée entre secteur A et B (« 1er + 2e ») ?

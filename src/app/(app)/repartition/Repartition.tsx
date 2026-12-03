@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { BandeJours } from "@/components/BandeJours";
 import { EditeurChambresDuJour } from "@/components/EditeurChambresDuJour";
-import { BarreCharge, LIBELLE_MENAGE, ORDRE_MENAGES } from "@/components/metier";
+import { BarreCharge, etiquetteTache, LIBELLE_MENAGE, ORDRE_MENAGES } from "@/components/metier";
 import { BarreActions, EnTete, Page } from "@/components/shell";
 import {
   Avatar,
@@ -20,7 +20,7 @@ import {
   TitreSection,
 } from "@/components/ui";
 import { formatDuree, formatHeure, formatJourLong, formatJourMoyen, mondayOf } from "@/lib/dates";
-import { chargeCarte, dureeMenage, fillesPresentes, tachesDuJour } from "@/lib/repartition";
+import { chargeCarte, dureeMenage, fillesPresentes, rangTache, tachesDuJour } from "@/lib/repartition";
 import { useStore } from "@/lib/store";
 import type { CarteFille, TypeMenage } from "@/lib/types";
 
@@ -61,10 +61,16 @@ export function Repartition({ date }: { date: string }) {
     chambresJour.reduce((s, c) => s + dureeMenage(donnees, c.type), 0) + taches.reduce((s, t) => s + t.dureeMin, 0);
 
   const nonAttribues = useMemo(() => {
-    if (!rep) return { chambres: [], taches: [] };
+    if (!rep) return { chambres: [], taches: [], calmes: [] };
     const ch = new Set(rep.cartes.flatMap((c) => c.chambres.map((x) => x.chambreId)));
     const ta = new Set(rep.cartes.flatMap((c) => c.taches.map((x) => x.tacheId)));
-    return { chambres: chambresJour.filter((c) => !ch.has(c.chambreId)), taches: taches.filter((t) => !ta.has(t.id)) };
+    const restantes = taches.filter((t) => !ta.has(t.id));
+    return {
+      chambres: chambresJour.filter((c) => !ch.has(c.chambreId)),
+      taches: restantes.filter((t) => t.genre !== "calme"),
+      /** « Si le temps le permet » : pas grave si personne ne l'a. */
+      calmes: restantes.filter((t) => t.genre === "calme"),
+    };
   }, [rep, chambresJour, taches]);
 
   const horaireChange =
@@ -86,7 +92,13 @@ export function Repartition({ date }: { date: string }) {
             };
         } else {
           if (c.employeeId === el.de) carte = { ...carte, taches: carte.taches.filter((x) => x.tacheId !== el.id) };
-          if (c.employeeId === vers) carte = { ...carte, taches: [...carte.taches, { tacheId: el.id, fait: false }] };
+          if (c.employeeId === vers && !carte.taches.some((x) => x.tacheId === el.id))
+            carte = {
+              ...carte,
+              taches: [...carte.taches, { tacheId: el.id, fait: false }].sort((a, b) =>
+                rangTache(nomTache(a.tacheId)).localeCompare(rangTache(nomTache(b.tacheId)))
+              ),
+            };
         }
         return carte;
       })
@@ -215,7 +227,10 @@ export function Repartition({ date }: { date: string }) {
                     <div className="flex items-center gap-3">
                       <Avatar prenom={emp.prenom} couleur={emp.couleur} taille={46} />
                       <div className="min-w-0 flex-1">
-                        <p className="text-[17px] font-bold text-encre">{emp.prenom}</p>
+                        <p className="flex items-center gap-2 text-[17px] font-bold text-encre">
+                          {emp.prenom}
+                          {carte.secteur && <Pastille ton="primaire">Secteur {carte.secteur}</Pastille>}
+                        </p>
                         <p className="flex items-center gap-1 text-[13px] text-doux">
                           <Clock className="h-3.5 w-3.5" />
                           {p ? `${formatHeure(p.shift.debut)} – ${formatHeure(p.shift.fin)}` : "Plus au planning"}
@@ -260,7 +275,7 @@ export function Repartition({ date }: { date: string }) {
                       </div>
                     )}
 
-                    <p className="mb-2 mt-5 text-[12px] font-bold uppercase tracking-wider text-doux">Tâches en plus</p>
+                    <p className="mb-2 mt-5 text-[12px] font-bold uppercase tracking-wider text-doux">Tâches · {carte.taches.length}</p>
                     {carte.taches.length === 0 ? (
                       <p className="text-sm text-pale">Aucune tâche</p>
                     ) : (
@@ -279,9 +294,13 @@ export function Repartition({ date }: { date: string }) {
                               )}
                             >
                               {t.fait ? <Check className="h-4 w-4 text-primaire" /> : <span className="h-2 w-2 rounded-full bg-gray-300" />}
-                              <span className={cx("flex-1 font-medium", t.fait && "text-doux line-through")}>{tache?.nom}</span>
-                              {tache?.penible && <Pastille ton="conge">Pénible</Pastille>}
-                              <span className="text-xs text-doux tabular-nums">{formatDuree(tache?.dureeMin ?? 0)}</span>
+                              <span className={cx("min-w-0 flex-1 py-2 font-medium leading-snug", t.fait && "text-doux line-through")}>
+                                {tache?.nom}
+                                {etiquetteTache(tache) && (
+                                  <span className="mt-0.5 block text-[12px] font-semibold text-primaire">{etiquetteTache(tache)}</span>
+                                )}
+                              </span>
+                              <span className="shrink-0 text-xs text-doux tabular-nums">{formatDuree(tache?.dureeMin ?? 0)}</span>
                             </button>
                           );
                         })}
@@ -292,7 +311,7 @@ export function Repartition({ date }: { date: string }) {
               })}
             </div>
 
-            {(nonAttribues.chambres.length > 0 || nonAttribues.taches.length > 0) && (
+            {(nonAttribues.chambres.length > 0 || nonAttribues.taches.length > 0 || nonAttribues.calmes.length > 0) && (
               <>
                 <TitreSection>📌 Non attribuées</TitreSection>
                 <Carte className="border-2 border-dashed border-gray-200 p-5 shadow-none">
@@ -319,6 +338,23 @@ export function Repartition({ date }: { date: string }) {
                       </button>
                     ))}
                   </div>
+                  {nonAttribues.calmes.length > 0 && (
+                    <>
+                      <p className="mb-2 mt-4 text-[12px] font-bold uppercase tracking-wider text-doux">🌙 Si le temps le permet</p>
+                      <div className="flex flex-wrap gap-2">
+                        {nonAttribues.calmes.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setSelection({ genre: "tache", id: t.id, de: null })}
+                            className="min-h-10 rounded-xl bg-gray-100 px-3 text-left text-[14px] font-semibold text-doux"
+                          >
+                            {t.nom}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </Carte>
               </>
             )}

@@ -10,6 +10,7 @@ import type {
   Employee,
   EnvoiHoraire,
   ISODate,
+  JourSemaine,
   Shift,
   Tache,
   TypeMenage,
@@ -28,30 +29,88 @@ const employees: Employee[] = [
   { id: "e5", prenom: "Célia", couleur: "#2E8A8A", actif: true },
 ];
 
-const numeros = [
-  "101", "102", "103", "104", "105", "106", "107", "108", "109", "110", "117",
-  "201", "202", "203", "204", "205", "210",
-];
+/** Secteurs (feuilles de la gouvernante) : une fille par secteur. 002 = secteur A ou B. */
+const SECTEURS_CHAMBRES: Record<string, string[]> = {
+  A: ["101", "102", "103", "104", "105", "106", "107", "108", "109"],
+  B: ["110", "117", "201", "202", "203", "204", "205", "210"],
+  C: ["301", "302", "303", "304", "305", "306", "307", "308"],
+  D: ["001", "310", "404", "405", "406", "407", "408"],
+};
 
-const chambres: Chambre[] = numeros.map((n) => ({
-  id: `c${n}`,
-  numero: n,
-  etage: Number(n[0]),
-  active: true,
-}));
+export function chambresHotel(): Chambre[] {
+  const liste: Chambre[] = [];
+  for (const [secteur, nums] of Object.entries(SECTEURS_CHAMBRES)) {
+    for (const n of nums) liste.push({ id: `c${n}`, numero: n, etage: Number(n[0]), secteurs: [secteur], active: true });
+  }
+  liste.push({ id: "c002", numero: "002", etage: 0, secteurs: ["A", "B"], active: true });
+  return liste.sort((x, y) => x.numero.localeCompare(y.numero));
+}
 
-const tousLesJours = [0, 1, 2, 3, 4, 5, 6] as Tache["jours"];
+const chambres = chambresHotel();
 
-/** Liste provisoire, à remplacer par celle de la gouvernante. */
-const taches: Tache[] = [
-  { id: "t1", nom: "Sanitaires communs", dureeMin: 30, jours: tousLesJours, penible: true, active: true },
-  { id: "t2", nom: "Couloir 1er + aspirateur", dureeMin: 25, jours: tousLesJours, penible: false, active: true },
-  { id: "t3", nom: "Couloir 2e + aspirateur", dureeMin: 25, jours: tousLesJours, penible: false, active: true },
-  { id: "t4", nom: "Musée à l'eau", dureeMin: 45, jours: [1, 4], penible: true, active: true },
-  { id: "t5", nom: "Bar", dureeMin: 20, jours: tousLesJours, penible: false, active: true },
-  { id: "t6", nom: "Salle séminaire", dureeMin: 30, jours: [0, 3], penible: false, active: true },
-  { id: "t7", nom: "Wellness", dureeMin: 40, jours: tousLesJours, penible: true, active: true },
-];
+const T = [0, 1, 2, 3, 4, 5, 6] as JourSemaine[];
+const LUN = 0, MAR = 1, MER = 2, JEU = 3, VEN = 4, SAM = 5, DIM = 6;
+
+/** Tâches des feuilles de la gouvernante. Durées = estimations, à corriger dans Réglages. */
+export function tachesHotel(): Tache[] {
+  const m = (id: string, nom: string, heure: string, groupe: string, jours: JourSemaine[]): Tache => ({
+    id, nom, dureeMin: 30, jours, penible: true, active: true, genre: "matin", heure, groupe,
+  });
+  const tous = (id: string, nom: string, jour: JourSemaine): Tache => ({
+    id, nom, dureeMin: 15, jours: [jour], penible: false, active: true, genre: "tous",
+  });
+  const tour = (id: string, nom: string, dureeMin: number, jours: JourSemaine[], personnes = 1, groupe?: string): Tache => ({
+    id, nom, dureeMin, jours, penible: true, active: true, genre: "une", personnes, groupe,
+  });
+  const sect = (id: string, nom: string, secteur: string, jours: JourSemaine[]): Tache => ({
+    id, nom, dureeMin: 20, jours, penible: false, active: true, genre: "secteur", secteur,
+  });
+  const calme = (id: string, nom: string): Tache => ({
+    id, nom, dureeMin: 30, jours: T, penible: false, active: true, genre: "calme",
+  });
+  return [
+    // Matin (une par fille)
+    m("m-tapis", "Couloir, entrée wellness, tapis", "08:00", "tapis", [LUN, MAR, VEN, SAM, DIM]),
+    m("m-tapis-rec", "Couloir, réception, entrée wellness, tapis", "08:00", "tapis", [MER]),
+    m("m-tapis-bur", "Couloir, bureau, entrée wellness, tapis", "08:00", "tapis", [JEU]),
+    m("m-cendrier", "Couloir, cendrier, poubelle", "08:00", "cendrier", [LUN, MAR, VEN, SAM, DIM]),
+    m("m-cendrier-rec", "Couloir, réception, cendrier, poubelle", "08:00", "cendrier", [MER]),
+    m("m-cendrier-bur", "Couloir, bureau, cendrier, poubelle", "08:00", "cendrier", [JEU]),
+    m("m-sanitaires", "Sanitaires -1, 0 et wellness", "08:30", "sanitaires", T),
+    m("m-musee-eau", "Musée à l'eau + poussière bar", "08:30", "musee", [LUN, MER, VEN]),
+    m("m-musee-leffe", "Musée poussière + bar (Leffe, eau)", "08:30", "musee", [MAR, SAM]),
+    m("m-musee", "Musée poussière + bar", "08:30", "musee", [JEU, DIM]),
+    // Tout le monde (dans ses chambres)
+    tous("tous-lun", "Détartrage WC + bouilloire", LUN),
+    tous("tous-mar", "Toile, ventilation", MAR),
+    tous("tous-mer", "Plinthes + dessus armoire", MER),
+    tous("tous-jeu", "Carrelage, joints salle de bain", JEU),
+    tous("tous-ven", "Frigo, armoire", VEN),
+    tous("tous-sam", "Arrière TV + plateau café + poubelle", SAM),
+    tous("tous-dim", "Appuis de fenêtre", DIM),
+    // Tournante
+    tour("tour-linge", "Linge", 30, [LUN, JEU]),
+    tour("tour-sport", "Salle de sport", 30, [MAR], 2),
+    tour("tour-sem-petites", "Salle séminaire (2 petites) + couloir -1, escalier", 45, [MER]),
+    tour("tour-sem-grande", "Salle séminaire (grande salle)", 45, [VEN]),
+    tour("tour-couvent", "Escaliers couvent + wellness", 45, [SAM]),
+    // Par secteur (dimanche)
+    sect("kot-1", "Kot(s) du 1er étage", "A", [DIM]),
+    sect("kot-2", "Kot(s) du 2e étage", "B", [DIM]),
+    sect("kot-3", "Kot(s) du 3e étage", "C", [DIM]),
+    sect("kot-4", "Kot(s) du 4e étage", "D", [DIM]),
+    sect("esc-perso", "Escalier du personnel", "A", [DIM]),
+    sect("esc-client", "Escalier client", "B", [DIM]),
+    // Si le temps le permet
+    calme("calme-12", "Poussières + araignées 1er / 2e"),
+    calme("calme-34", "Couloirs 3e / 4e : plinthes, araignées, aspirer"),
+  ];
+}
+
+const taches = tachesHotel();
+
+/** Version de la liste chambres / tâches (voir normaliser dans store.tsx). */
+export const MODELE = 2;
 
 const lingeComplet = { taies: 2, draps: 2, housses: 1, grandes: 2, petites: 2, tapis: 1 };
 
@@ -83,7 +142,7 @@ function seeded(seed: number) {
   };
 }
 
-function chambresPourDate(date: ISODate): ChambreDuJour[] {
+export function chambresPourDate(date: ISODate): ChambreDuJour[] {
   const rnd = seeded(Number(date.replaceAll("-", "")));
   const result: ChambreDuJour[] = [];
   for (const c of chambres) {
@@ -151,5 +210,6 @@ export function creerDonneesExemple(): Donnees {
     repartitions: {},
     ...conversationsExemple(),
     profils: {},
+    modele: MODELE,
   };
 }

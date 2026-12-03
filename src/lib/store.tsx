@@ -21,7 +21,16 @@ import {
 } from "react";
 import { mondayOf } from "./dates";
 import { repartir } from "./repartition";
-import { conversationsExemple, creerDonneesExemple, DATA_VERSION, NOUVELLES_COULEURS } from "./sampleData";
+import {
+  chambresHotel,
+  chambresPourDate,
+  conversationsExemple,
+  creerDonneesExemple,
+  DATA_VERSION,
+  MODELE,
+  NOUVELLES_COULEURS,
+  tachesHotel,
+} from "./sampleData";
 import { PARTAGE_ACTIF } from "@/config";
 import { renvoyerPhotosEnAttente } from "./photos";
 import { Synchro, type EtatSynchro } from "./sync";
@@ -57,6 +66,15 @@ export function normaliser(d: Donnees): Donnees {
   }
   if (!Array.isArray(n.conversations) || !Array.isArray(n.messages)) Object.assign(n, conversationsExemple());
   if (!n.profils || typeof n.profils !== "object") n.profils = {};
+  // Ancienne liste provisoire → chambres, secteurs et tâches des feuilles de la gouvernante.
+  // (Les chambres du jour et répartitions d'essai sont refaites avec les nouvelles chambres.)
+  if ((n.modele ?? 1) < MODELE) {
+    n.chambres = chambresHotel();
+    n.taches = tachesHotel();
+    n.chambresDuJour = Object.fromEntries(Object.keys(n.chambresDuJour ?? {}).map((date) => [date, chambresPourDate(date)]));
+    n.repartitions = {};
+    n.modele = MODELE;
+  }
   if (!n.conversations.some((c) => c.type === "groupe")) {
     n.conversations = [
       { id: "groupe", type: "groupe", nom: "Équipe", membres: [], creePar: GOUVERNANTE, creeeLe: new Date().toISOString() },

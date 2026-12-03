@@ -20,7 +20,7 @@ import {
 import { PARTAGE_ACTIF } from "@/config";
 import { formatDuree, JOURS_COURTS, today } from "@/lib/dates";
 import { useStore } from "@/lib/store";
-import type { Donnees, JourSemaine, Tache } from "@/lib/types";
+import { SECTEURS, type Chambre, type Donnees, type GenreTache, type JourSemaine, type Tache } from "@/lib/types";
 
 const ONGLETS = ["Filles", "Chambres", "Tâches", "Ménages", "Général"] as const;
 type Onglet = (typeof ONGLETS)[number];
@@ -134,56 +134,72 @@ function ReglagesChambres() {
   const { donnees, modifier } = useStore();
   const [numero, setNumero] = useState("");
   const chambres = [...donnees.chambres].sort((a, b) => a.numero.localeCompare(b.numero));
+  const cle = (c: Chambre) => (c.secteurs ?? []).join(" + ");
+  const groupes = [...new Set([...OPTIONS_SECTEUR.filter(Boolean), ...chambres.map(cle)])]
+    .map((g) => ({ g, liste: chambres.filter((c) => cle(c) === g) }))
+    .filter((x) => x.liste.length > 0);
 
   const ajouter = () => {
     const n = numero.trim();
     if (!n || donnees.chambres.some((c) => c.numero === n)) return;
     modifier((d) => ({
       ...d,
-      chambres: [...d.chambres, { id: nouvelId("c"), numero: n, etage: Number(n[0]) || 0, active: true }],
+      chambres: [...d.chambres, { id: nouvelId("c"), numero: n, etage: Number(n[0]) || 0, secteurs: [], active: true }],
     }));
     setNumero("");
   };
 
   return (
     <>
-      <TitreSection>{chambres.length} chambres</TitreSection>
-      <Carte className="divide-y divide-bord/70">
-        {chambres.map((c) => (
-          <div key={c.id} className="flex items-center gap-3 px-4 py-2">
-            <span className="w-12 text-[17px] font-semibold text-encre tabular-nums">{c.numero}</span>
-            <label className="flex flex-1 items-center gap-2 text-[13px] text-doux">
-              Étage
-              <input
-                type="number"
-                inputMode="numeric"
-                value={c.etage}
-                onChange={(e) =>
-                  modifier((d) => ({
-                    ...d,
-                    chambres: d.chambres.map((x) => (x.id === c.id ? { ...x, etage: Number(e.target.value) } : x)),
-                  }))
-                }
-                className={cx(classeInput, "w-16 text-center")}
-              />
-            </label>
-            <Interrupteur
-              actif={c.active}
-              label={`Chambre ${c.numero} active`}
-              onChange={(v) =>
-                modifier((d) => ({ ...d, chambres: d.chambres.map((x) => (x.id === c.id ? { ...x, active: v } : x)) }))
-              }
-            />
-            <BoutonIcone
-              label={`Supprimer la chambre ${c.numero}`}
-              className="text-pale hover:text-red-600"
-              onClick={() => modifier((d) => ({ ...d, chambres: d.chambres.filter((x) => x.id !== c.id) }))}
-            >
-              <Trash2 className="size-4.5" />
-            </BoutonIcone>
-          </div>
-        ))}
-      </Carte>
+      <p className="mt-4 px-1 text-[14px] leading-relaxed text-doux">
+        {chambres.length} chambres. Chaque fille fait les chambres de son secteur (une fille par secteur).
+      </p>
+      {groupes.map(({ g, liste }) => (
+        <div key={g || "aucun"}>
+          <TitreSection>{g ? `Secteur ${g}` : "Sans secteur"} · {liste.length}</TitreSection>
+          <Carte className="divide-y divide-bord/70">
+            {liste.map((c) => (
+              <div key={c.id} className="flex items-center gap-2 px-4 py-2">
+                <span className="flex-1 text-[17px] font-semibold text-encre tabular-nums">{c.numero}</span>
+                <select
+                  value={cle(c)}
+                  aria-label={`Secteur de la chambre ${c.numero}`}
+                  onChange={(e) =>
+                    modifier((d) => ({
+                      ...d,
+                      chambres: d.chambres.map((x) =>
+                        x.id === c.id ? { ...x, secteurs: e.target.value ? e.target.value.split(" + ") : [] } : x
+                      ),
+                    }))
+                  }
+                  className={cx(classeInput, "w-24 px-2 text-center font-semibold")}
+                >
+                  {[...new Set([...OPTIONS_SECTEUR, cle(c)])].map((o) => (
+                    <option key={o} value={o}>
+                      {o || "—"}
+                    </option>
+                  ))}
+                </select>
+                <Interrupteur
+                  actif={c.active}
+                  label={`Chambre ${c.numero} active`}
+                  onChange={(v) =>
+                    modifier((d) => ({ ...d, chambres: d.chambres.map((x) => (x.id === c.id ? { ...x, active: v } : x)) }))
+                  }
+                />
+                <BoutonIcone
+                  label={`Supprimer la chambre ${c.numero}`}
+                  className="text-pale hover:text-red-600"
+                  onClick={() => modifier((d) => ({ ...d, chambres: d.chambres.filter((x) => x.id !== c.id) }))}
+                >
+                  <Trash2 className="size-4.5" />
+                </BoutonIcone>
+              </div>
+            ))}
+          </Carte>
+        </div>
+      ))}
+      <p className="mt-2 px-1 text-xs text-doux">« A + B » : chambre partagée, donnée à la fille A ou B selon le temps de chacune.</p>
       <div className="mt-4 flex gap-2">
         <input
           value={numero}
@@ -201,6 +217,16 @@ function ReglagesChambres() {
   );
 }
 
+const GENRES: { id: GenreTache; titre: string; aide: string }[] = [
+  { id: "matin", titre: "☀️ Tâches du matin", aide: "Une par fille, avant les chambres" },
+  { id: "une", titre: "🔄 Tournante", aide: "Une fille (ou plus), à tour de rôle" },
+  { id: "tous", titre: "👥 Tout le monde", aide: "Chaque fille, dans ses chambres" },
+  { id: "secteur", titre: "📍 Par secteur", aide: "La fille du secteur choisi" },
+  { id: "calme", titre: "🌙 Si le temps le permet", aide: "Seulement s'il reste du temps" },
+];
+
+const OPTIONS_SECTEUR = ["", ...SECTEURS, "A + B", "B + C", "C + D"];
+
 /* ---------------- Tâches ---------------- */
 
 function ReglagesTaches() {
@@ -217,29 +243,44 @@ function ReglagesTaches() {
 
   return (
     <>
-      <TitreSection>Tâches en plus</TitreSection>
-      <Carte className="divide-y divide-bord/70 overflow-hidden">
-        {donnees.taches.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setEdition(t)}
-            className={cx("flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-gray-50", !t.active && "opacity-50")}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-[15px] font-semibold text-encre">
-                {t.nom}
-                {t.penible && <Pastille ton="conge">Pénible</Pastille>}
-              </p>
-              <p className="text-[13px] text-doux">
-                {formatDuree(t.dureeMin)} · {t.jours.length === 7 ? "Tous les jours" : t.jours.map((j) => JOURS_COURTS[j]).join(", ")}
-              </p>
-            </div>
-            <ChevronRight className="size-5 text-pale" />
-          </button>
-        ))}
-      </Carte>
+      {GENRES.map((g) => {
+        const liste = donnees.taches
+          .filter((t) => (t.genre ?? "une") === g.id)
+          .sort((x, y) => (x.heure ?? "").localeCompare(y.heure ?? "") || x.jours[0] - y.jours[0]);
+        if (liste.length === 0) return null;
+        return (
+          <div key={g.id}>
+            <TitreSection>{g.titre}</TitreSection>
+            <Carte className="divide-y divide-bord/70 overflow-hidden">
+              {liste.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setEdition(t)}
+                  className={cx("flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-gray-50", !t.active && "opacity-50")}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-semibold leading-snug text-encre">{t.nom}</p>
+                    <p className="text-[13px] text-doux">
+                      {[
+                        t.genre === "matin" && t.heure ? t.heure.replace(":", "h") : null,
+                        formatDuree(t.dureeMin),
+                        t.jours.length === 7 ? "Tous les jours" : t.jours.map((j) => JOURS_COURTS[j]).join(", "),
+                        (t.personnes ?? 1) > 1 ? `${t.personnes} filles` : null,
+                        t.genre === "secteur" && t.secteur ? `Secteur ${t.secteur}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  <ChevronRight className="size-5 text-pale" />
+                </button>
+              ))}
+            </Carte>
+          </div>
+        );
+      })}
       <p className="mt-2 px-1 text-xs text-doux">
-        Les tâches « pénibles » tournent entre les filles pour que ce ne soit pas toujours la même.
+        Les durées sont des estimations : corrigez-les pour que la répartition soit juste.
       </p>
       <Bouton
         variante="secondaire"
@@ -310,7 +351,83 @@ function EditeurTache({
             autoFocus={!existe}
           />
         </Champ>
-        <Champ label="Durée estimée (minutes)">
+        <div>
+          <p className="mb-1.5 text-[13px] font-medium text-texte">Qui la fait ?</p>
+          <div className="flex flex-col gap-1.5">
+            {GENRES.map((g) => {
+              const actif = (t.genre ?? "une") === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-pressed={actif}
+                  onClick={() =>
+                    setT((x) => ({
+                      ...x,
+                      genre: g.id,
+                      penible: g.id === "matin" || g.id === "une" ? x.penible : false,
+                      heure: g.id === "matin" ? x.heure ?? "08:00" : undefined,
+                      secteur: g.id === "secteur" ? x.secteur ?? SECTEURS[0] : undefined,
+                      personnes: g.id === "une" ? x.personnes : undefined,
+                    }))
+                  }
+                  className={cx(
+                    "min-h-12 rounded-xl border px-3.5 py-2 text-left transition-colors",
+                    actif ? "border-primaire bg-primaire-clair" : "border-bord bg-white"
+                  )}
+                >
+                  <span className="block text-[15px] font-semibold text-encre">{g.titre}</span>
+                  <span className="block text-xs text-doux">{g.aide}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {t.genre === "matin" && (
+          <Champ label="Heure de début">
+            <input
+              type="time"
+              value={t.heure ?? "08:00"}
+              onChange={(e) => setT({ ...t, heure: e.target.value })}
+              className={classeInput}
+            />
+          </Champ>
+        )}
+        {(t.genre ?? "une") === "une" && (
+          <Champ label="Nombre de filles ensemble">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={5}
+              value={t.personnes ?? 1}
+              onChange={(e) => setT({ ...t, personnes: Math.min(5, Math.max(1, Number(e.target.value))) })}
+              className={classeInput}
+            />
+          </Champ>
+        )}
+        {t.genre === "secteur" && (
+          <div>
+            <p className="mb-1.5 text-[13px] font-medium text-texte">Secteur</p>
+            <div className="grid grid-cols-4 gap-1.5">
+              {SECTEURS.map((sct) => (
+                <button
+                  key={sct}
+                  type="button"
+                  aria-pressed={t.secteur === sct}
+                  onClick={() => setT({ ...t, secteur: sct })}
+                  className={cx(
+                    "min-h-11 rounded-lg text-[15px] font-bold transition-colors",
+                    t.secteur === sct ? "bg-primaire text-white" : "bg-gray-100 text-doux"
+                  )}
+                >
+                  {sct}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <Champ label={t.genre === "tous" ? "Durée estimée par fille (minutes)" : "Durée estimée (minutes)"}>
           <input
             type="number"
             inputMode="numeric"
@@ -341,13 +458,15 @@ function EditeurTache({
             })}
           </div>
         </div>
+        {(t.genre === "matin" || (t.genre ?? "une") === "une") && (
         <div className="flex items-center justify-between rounded-xl bg-fond px-4 py-1">
           <div>
-            <p className="text-[15px] font-medium text-encre">Tâche pénible</p>
-            <p className="text-xs text-doux">Tourne entre les filles</p>
+            <p className="text-[15px] font-medium text-encre">À tour de rôle</p>
+            <p className="text-xs text-doux">Pas toujours la même fille</p>
           </div>
-          <Interrupteur actif={t.penible} onChange={(v) => setT({ ...t, penible: v })} label="Tâche pénible" />
+          <Interrupteur actif={t.penible} onChange={(v) => setT({ ...t, penible: v })} label="À tour de rôle" />
         </div>
+        )}
         <div className="flex items-center justify-between rounded-xl bg-fond px-4 py-1">
           <p className="text-[15px] font-medium text-encre">Active</p>
           <Interrupteur actif={t.active} onChange={(v) => setT({ ...t, active: v })} label="Tâche active" />

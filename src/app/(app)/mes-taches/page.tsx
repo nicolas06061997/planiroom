@@ -4,7 +4,7 @@ import { BandeauInstallation } from "@/components/Installation";
 import { Check, Hourglass, MessageSquarePlus, PartyPopper, Shirt, StickyNote } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { BandeJours } from "@/components/BandeJours";
-import { EtiquetteMenage } from "@/components/metier";
+import { etiquetteTache, EtiquetteMenage } from "@/components/metier";
 import { SelecteurFille, useFilleCourante } from "@/components/SelecteurFille";
 import { EnTete, Page } from "@/components/shell";
 import {
@@ -101,6 +101,35 @@ export default function MesTachesPage() {
     Object.entries(m?.linge ?? {}).forEach(([k, v]) => linge.set(k, (linge.get(k) ?? 0) + v));
   });
 
+  const listeTaches = (titre: string, liste: CarteFille["taches"]) =>
+    liste.length > 0 && (
+      <>
+        <TitreSection>{titre}</TitreSection>
+        <Carte className="overflow-hidden">
+          {liste.map((t, i) => (
+            <Ligne
+              key={t.tacheId}
+              premiere={i === 0}
+              fait={t.fait}
+              onBasculer={() => basculerTache(t.tacheId)}
+              onNote={() => ouvrirNote({ genre: "tache", id: t.tacheId })}
+              note={t.note}
+              titre={
+                <span className="block py-2 leading-snug">
+                  <span className="text-base font-semibold">{tache(t.tacheId)?.nom}</span>
+                  {etiquetteTache(tache(t.tacheId)) && (
+                    <span className="mt-0.5 block text-[12px] font-semibold text-primaire">{etiquetteTache(tache(t.tacheId))}</span>
+                  )}
+                </span>
+              }
+              detail={formatDuree(tache(t.tacheId)?.dureeMin ?? 0)}
+            />
+          ))}
+        </Carte>
+      </>
+    );
+  const estMatin = (id: string) => tache(id)?.genre === "matin";
+
   const titreNote =
     cibleNote?.genre === "chambre"
       ? `Note · chambre ${numero(cibleNote.id)}`
@@ -183,8 +212,9 @@ export default function MesTachesPage() {
           </Carte>
         ) : (
           <>
+            {listeTaches("☀️ Pour commencer", carte.taches.filter((t) => estMatin(t.tacheId)))}
             <TitreSection action={<span className="text-[13px] font-medium text-doux">{carte.chambres.length} à faire</span>}>
-              🧹 Mes chambres
+              🧹 Mes chambres{carte.secteur ? ` · secteur ${carte.secteur}` : ""}
             </TitreSection>
             <Carte className="overflow-hidden">
               {carte.chambres.length === 0 && <p className="p-5 text-[15px] text-pale">Aucune chambre aujourd&apos;hui.</p>}
@@ -207,25 +237,8 @@ export default function MesTachesPage() {
               ))}
             </Carte>
 
-            {carte.taches.length > 0 && (
-              <>
-                <TitreSection>✨ Tâches en plus</TitreSection>
-                <Carte className="overflow-hidden">
-                  {carte.taches.map((t, i) => (
-                    <Ligne
-                      key={t.tacheId}
-                      premiere={i === 0}
-                      fait={t.fait}
-                      onBasculer={() => basculerTache(t.tacheId)}
-                      onNote={() => ouvrirNote({ genre: "tache", id: t.tacheId })}
-                      note={t.note}
-                      titre={<span className="text-base font-semibold">{tache(t.tacheId)?.nom}</span>}
-                      detail={formatDuree(tache(t.tacheId)?.dureeMin ?? 0)}
-                    />
-                  ))}
-                </Carte>
-              </>
-            )}
+
+            {listeTaches("✨ Mes tâches", carte.taches.filter((t) => !estMatin(t.tacheId)))}
 
             {linge.size > 0 && (
               <>

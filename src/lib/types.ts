@@ -26,8 +26,13 @@ export interface Chambre {
   numero: string;
   /** Étage, utilisé pour regrouper les chambres d'une même fille. */
   etage: number;
+  /** Secteur(s) de la chambre (ex. ["A"]). Plusieurs = partagée (ex. 002 → A ou B). */
+  secteurs?: string[];
   active: boolean;
 }
+
+/** Les secteurs de chambres : une fille par secteur. */
+export const SECTEURS = ["A", "B", "C", "D"] as const;
 
 /** Linge utilisé pour un ménage. Les clés sont libres et modifiables. */
 export type Linge = Record<string, number>;
@@ -48,6 +53,16 @@ export interface ReglageMenage {
 /** 0 = lundi … 6 = dimanche */
 export type JourSemaine = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
+/**
+ * Façon de donner une tâche :
+ *  - "matin" : tâche du matin, une seule par fille, avant les chambres (heure de début) ;
+ *  - "une" : une fille (ou plusieurs, voir `personnes`), à tour de rôle si pénible (« tournante ») ;
+ *  - "tous" : chaque fille la fait dans ses chambres (« tout le monde ») ;
+ *  - "secteur" : la fille du secteur choisi ;
+ *  - "calme" : seulement s'il reste du temps.
+ */
+export type GenreTache = "matin" | "une" | "tous" | "secteur" | "calme";
+
 export interface Tache {
   id: string;
   nom: string;
@@ -57,6 +72,16 @@ export interface Tache {
   /** Tâche pénible : on la fait tourner entre les filles. */
   penible: boolean;
   active: boolean;
+  /** Absent = "une". */
+  genre?: GenreTache;
+  /** Heure de début (tâches du matin). */
+  heure?: Heure;
+  /** Nombre de filles ensemble (ex. salle de sport : 2). */
+  personnes?: number;
+  /** Pour genre "secteur". */
+  secteur?: string;
+  /** Les variantes d'une même tâche partagent ce nom pour la rotation (ex. "musee"). */
+  groupe?: string;
 }
 
 export interface Reglages {
@@ -101,6 +126,8 @@ export interface ItemTache {
 
 export interface CarteFille {
   employeeId: string;
+  /** Secteur de chambres donné à la fille ce jour-là. */
+  secteur?: string;
   chambres: ItemChambre[];
   taches: ItemTache[];
   note?: string;
@@ -174,6 +201,8 @@ export interface Donnees {
   messages: Message[];
   /** Réglages personnels, par personne (id d'une fille ou "gouvernante"). */
   profils: Record<Participant, Profil>;
+  /** Version de la liste chambres / tâches (2 = feuilles de la gouvernante, décembre 2026). */
+  modele?: number;
 }
 
 export interface Session {

@@ -44,6 +44,7 @@ const tableau = <T>(v: unknown): T[] => (Array.isArray(v) ? v : v && typeof v ==
 export function versArbre(d: Donnees): Arbre {
   return {
     v: d.version,
+    ...(d.modele ? { modele: d.modele } : {}),
     employees: parId(d.employees),
     chambres: parId(d.chambres),
     menages: Object.fromEntries(d.menages.map((m, o) => [m.type, { ...m, o }])),
@@ -72,6 +73,7 @@ export function versArbre(d: Donnees): Arbre {
               {
                 o,
                 ...(c.note ? { note: c.note } : {}),
+                ...(c.secteur ? { secteur: c.secteur } : {}),
                 chambres: Object.fromEntries(c.chambres.map((x, i) => [x.chambreId, { ...x, o: i }])),
                 taches: Object.fromEntries(c.taches.map((x, i) => [x.tacheId, { ...x, o: i }])),
               },
@@ -93,6 +95,7 @@ export function depuisArbre(a: Arbre): Donnees {
         ([employeeId, c]): CarteFille => ({
           employeeId,
           ...(c.note ? { note: c.note } : {}),
+          ...(c.secteur ? { secteur: c.secteur } : {}),
           chambres: liste<CarteFille["chambres"][number] & { o?: number }>(c.chambres).map(sansOrdre),
           taches: liste<CarteFille["taches"][number] & { o?: number }>(c.taches).map(sansOrdre),
         })
@@ -108,7 +111,10 @@ export function depuisArbre(a: Arbre): Donnees {
   return {
     version: a.v ?? DATA_VERSION,
     employees: liste<Donnees["employees"][number] & { o?: number }>(a.employees).map(sansOrdre),
-    chambres: liste<Donnees["chambres"][number] & { o?: number }>(a.chambres).map(sansOrdre),
+    chambres: liste<Donnees["chambres"][number] & { o?: number }>(a.chambres).map((c) => ({
+      ...sansOrdre(c),
+      ...(c.secteurs ? { secteurs: tableau<string>(c.secteurs) } : {}),
+    })),
     menages: liste<Donnees["menages"][number] & { o?: number }>(a.menages).map((m) => ({ ...sansOrdre(m), linge: m.linge ?? {} })),
     articlesLinge: liste<Donnees["articlesLinge"][number] & { o?: number }>(a.articlesLinge).map(sansOrdre),
     taches: liste<Donnees["taches"][number] & { o?: number }>(a.taches).map((t) => ({
@@ -125,6 +131,7 @@ export function depuisArbre(a: Arbre): Donnees {
       membres: tableau<string>(c.membres),
     })),
     profils: (a.profils ?? {}) as Donnees["profils"],
+    ...(a.modele ? { modele: a.modele as number } : {}),
     messages: Object.values<Arbre>(a.messages ?? {})
       .flatMap((parConv) => Object.values(parConv ?? {}) as Donnees["messages"])
       .sort((x, y) => x.envoyeLe.localeCompare(y.envoyeLe)),
@@ -140,6 +147,7 @@ function aplatir(a: Arbre): Record<string, string> {
   const r: Record<string, string> = {};
   r["v"] = JSON.stringify(a.v);
   r["reglages"] = JSON.stringify(a.reglages);
+  if (a.modele) r["modele"] = JSON.stringify(a.modele);
   for (const k of PROFONDEUR_2) {
     for (const [id, val] of Object.entries(a[k] ?? {})) r[`${k}/${id}`] = JSON.stringify(val);
   }
