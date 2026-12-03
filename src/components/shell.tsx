@@ -194,7 +194,7 @@ export function MenuProfil() {
           <Avatar prenom={nom} couleur={couleur} taille={48} />
           <div className="min-w-0 flex-1">
             <p className="text-[17px] font-bold text-encre">{nom}</p>
-            <p className="text-[13px] text-doux">{session.role === "admin" ? "Suivi de l'appli" : session.role === "gouvernante" ? "Gouvernante · la chef" : "Femme de chambre"}</p>
+            <p className="text-[13px] text-doux">{session.role === "admin" ? "Suivi de l'appli" : session.role === "gouvernante" ? "Gouvernante · tous les droits" : "Femme de chambre"}</p>
           </div>
         </div>
         <div className="flex flex-col gap-1">

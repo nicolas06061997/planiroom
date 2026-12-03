@@ -73,7 +73,7 @@ Le design s'inspire de l'appli Céline (carte d'accueil en dégradé, cartes tr�
 - Installation : `src/components/Installation.tsx` (iPhone Safari / WhatsApp → x-safari-https, Android → invite ou intent Chrome), « Plus tard » = 24 h.
 
 ## Rôles
-- Gouvernante (Cécile) = la chef : tout (planning, répartition, réglages) ; dans la répartition elle peut déplacer, ajouter
+- Gouvernante (Cécile) = tous les droits DANS L'APPLI : tout (planning, répartition, réglages) ; dans la répartition elle peut déplacer, ajouter
   n'importe quelle tâche, changer / échanger le secteur d'une fille. `estChef(session)` = gouvernante ou admin.
 - Nicolas (l'utilisateur, `role: "admin"`, participant `NICOLAS`) : accès discret = toucher 5 fois « Version bêta » sur l'écran
   de connexion. Mêmes droits + onglet « Suivi » (`/suivi/`) : signalements de l'équipe (`Donnees.signalements`, envoyés depuis
