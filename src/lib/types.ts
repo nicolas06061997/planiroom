@@ -17,6 +17,8 @@ export interface Employee {
   /** Couleur d'identification (pastille, avatar). */
   couleur: string;
   actif: boolean;
+  /** Fixe ou étudiante / flexi. Une étudiante est toujours avec une fixe dans son bâtiment. */
+  statut?: "fixe" | "etudiante";
 }
 
 export type TypeMenage = "depart" | "arrivee" | "raff";
@@ -33,6 +35,15 @@ export interface Chambre {
 
 /** Les secteurs de chambres : une fille par secteur. */
 export const SECTEURS = ["A", "B", "C", "D"] as const;
+
+/** Bâtiments : deux secteurs chacun. Une étudiante doit y être avec une fixe. */
+export const BATIMENTS = [
+  { id: "couvent", nom: "Couvent", secteurs: ["A", "B"] },
+  { id: "hotel", nom: "Bâtiment 300-400", secteurs: ["C", "D"] },
+] as const;
+
+export const batimentDe = (secteur: string | undefined) =>
+  BATIMENTS.find((b) => (b.secteurs as readonly string[]).includes(secteur ?? ""));
 
 /** Linge utilisé pour un ménage. Les clés sont libres et modifiables. */
 export type Linge = Record<string, number>;
@@ -87,6 +98,8 @@ export interface Tache {
 export interface Reglages {
   /** Pause déduite du temps de travail disponible (minutes). */
   pauseMin: number;
+  /** Prénom de la gouvernante (affiché dans les messages et à la connexion). */
+  nomGouvernante?: string;
 }
 
 /** Un jour d'horaire d'une fille (lu depuis Shifter ou saisi). */

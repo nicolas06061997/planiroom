@@ -16,7 +16,7 @@ Pas encore confirmé : jour des escaliers et des kots (mis le dimanche, d'après
 - Secteur A : 101, 102, 103, 104, 105, 106, 107, 108, 109
 - Secteur B : 110, 117, 201, 202, 203, 204, 205, 210
 - Secteur C : 301, 302, 303, 304, 305, 306, 307, 308
-- Secteur D : 001, 310, 404, 405, 406, 407, 408
+- Secteur D : 001, 310, 404, 405, 406, 407, 408, 410
 - 002 : partagée entre secteur A et B (« 1er + 2e ») ?
 
 ## Tâches du matin (chaque jour, 4 tâches)
@@ -58,3 +58,11 @@ Pas encore confirmé : jour des escaliers et des kots (mis le dimanche, d'après
 
 ## Manque encore
 - Durée de chaque tâche
+
+## Équipe (message du 3/12/2026)
+- Gouvernante : Cécile
+- Fixes : Ingrid, Céline, Nadja, Mallo, Geovanna
+- Étudiantes / flexi : Manon, Eryne, Celia, Charline
+- Règle : une étudiante est toujours avec une fixe dans le même bâtiment.
+  - Couvent : secteurs A + B (100, 200, 002)
+  - Autre bâtiment : secteurs C + D (300, 400, 001) — nom à confirmer

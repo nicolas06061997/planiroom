@@ -21,20 +21,29 @@ export const DATA_VERSION = 1;
 /** Anciennes couleurs des filles → nouvelles (douces, assorties au thème terracotta). */
 export const NOUVELLES_COULEURS: Record<string, string> = {"#0f766e": "#C2474F", "#4f46e5": "#8B5CC4", "#be185d": "#D9772F", "#b45309": "#4F6D8A", "#0369a1": "#2E8A8A"};
 
-const employees: Employee[] = [
-  { id: "e1", prenom: "Nadja", couleur: "#C2474F", actif: true },
-  { id: "e2", prenom: "Cécile", couleur: "#8B5CC4", actif: true },
-  { id: "e3", prenom: "Ingrid", couleur: "#D9772F", actif: true },
-  { id: "e4", prenom: "Amalia", couleur: "#4F6D8A", actif: true },
-  { id: "e5", prenom: "Célia", couleur: "#2E8A8A", actif: true },
-];
+/** L'équipe (décembre 2026). Les ids e1, e3, e5 sont gardés pour ne pas perdre l'historique. */
+export function equipeHotel(): Employee[] {
+  return [
+    { id: "e3", prenom: "Ingrid", couleur: "#D9772F", actif: true, statut: "fixe" },
+    { id: "e6", prenom: "Céline", couleur: "#8B5CC4", actif: true, statut: "fixe" },
+    { id: "e1", prenom: "Nadja", couleur: "#C2474F", actif: true, statut: "fixe" },
+    { id: "e7", prenom: "Mallo", couleur: "#4F6D8A", actif: true, statut: "fixe" },
+    { id: "e8", prenom: "Geovanna", couleur: "#5B8A5E", actif: true, statut: "fixe" },
+    { id: "e9", prenom: "Manon", couleur: "#C85A7C", actif: true, statut: "etudiante" },
+    { id: "e10", prenom: "Eryne", couleur: "#B0803A", actif: true, statut: "etudiante" },
+    { id: "e5", prenom: "Celia", couleur: "#2E8A8A", actif: true, statut: "etudiante" },
+    { id: "e11", prenom: "Charline", couleur: "#6B7FD7", actif: true, statut: "etudiante" },
+  ];
+}
+
+const employees = equipeHotel();
 
 /** Secteurs (feuilles de la gouvernante) : une fille par secteur. 002 = secteur A ou B. */
 const SECTEURS_CHAMBRES: Record<string, string[]> = {
   A: ["101", "102", "103", "104", "105", "106", "107", "108", "109"],
   B: ["110", "117", "201", "202", "203", "204", "205", "210"],
   C: ["301", "302", "303", "304", "305", "306", "307", "308"],
-  D: ["001", "310", "404", "405", "406", "407", "408"],
+  D: ["001", "310", "404", "405", "406", "407", "408", "410"],
 };
 
 export function chambresHotel(): Chambre[] {
@@ -110,20 +119,26 @@ export function tachesHotel(): Tache[] {
 const taches = tachesHotel();
 
 /** Version de la liste chambres / tâches (voir normaliser dans store.tsx). */
-export const MODELE = 2;
+export const MODELE = 3;
 
 const lingeComplet = { taies: 2, draps: 2, housses: 1, grandes: 2, petites: 2, tapis: 1 };
 
 /** Modèles d'horaires : [début, fin] ou null = congé, du lundi au dimanche. */
+const J: [string, string] = ["08:00", "14:00"];
+const C: [string, string] = ["08:00", "12:00"];
 const modeles: Record<string, ([string, string] | null)[]> = {
-  e1: [["08:00", "14:00"], ["08:00", "14:00"], null, ["08:00", "14:00"], ["08:00", "15:00"], ["08:00", "14:00"], null],
-  e2: [["09:00", "15:00"], null, ["08:00", "14:00"], ["08:00", "14:00"], null, ["08:00", "15:00"], ["08:00", "13:00"]],
-  e3: [null, ["08:00", "14:00"], ["08:00", "14:00"], ["09:00", "15:00"], ["08:00", "14:00"], null, ["08:00", "13:00"]],
-  e4: [["08:00", "12:00"], ["08:00", "12:00"], ["08:00", "12:00"], null, ["08:00", "12:00"], ["08:00", "12:00"], null],
-  e5: [["08:00", "14:00"], ["09:00", "15:00"], ["08:00", "14:00"], ["08:00", "14:00"], ["08:00", "14:00"], null, null],
+  e3: [J, J, null, J, J, null, J],
+  e6: [J, null, J, J, null, J, J],
+  e1: [null, J, J, null, J, J, null],
+  e7: [J, J, J, null, null, J, J],
+  e8: [null, null, J, J, J, null, null],
+  e9: [null, null, null, null, null, C, C],
+  e10: [C, null, null, C, null, null, null],
+  e5: [null, C, null, null, C, null, null],
+  e11: [null, null, C, null, null, null, null],
 };
 
-function shiftsPourSemaine(lundi: ISODate): Shift[] {
+export function shiftsPourSemaine(lundi: ISODate): Shift[] {
   const jours = weekDays(lundi);
   return employees.flatMap((e) =>
     jours.map((date, i) => {
@@ -162,14 +177,14 @@ export function conversationsExemple(): Pick<Donnees, "conversations" | "message
   return {
     conversations: [
       { id: "groupe", type: "groupe", nom: "Équipe", membres: [], creePar: "gouvernante", creeeLe: il(60 * 24 * 7) },
-      { id: "p-e1-e2", type: "prive", membres: ["e1", "e2"], creePar: "e1", creeeLe: il(60 * 5) },
+      { id: "p-e1-e3", type: "prive", membres: ["e1", "e3"], creePar: "e1", creeeLe: il(60 * 5) },
     ],
     messages: [
       { id: "m1", conversationId: "groupe", auteur: "gouvernante", texte: "Bonjour à toutes ! La répartition de demain est envoyée, pensez à la regarder.", envoyeLe: il(60 * 3) },
       { id: "m2", conversationId: "groupe", auteur: "e3", texte: "Merci ! Il manque des taies au 1er étage.", envoyeLe: il(60 * 2 + 40) },
       { id: "m3", conversationId: "groupe", auteur: "gouvernante", texte: "Je m'en occupe.", envoyeLe: il(60 * 2 + 30) },
-      { id: "m4", conversationId: "p-e1-e2", auteur: "e2", texte: "Tu peux prendre la 105 à ma place ? Je finis à 14h.", envoyeLe: il(60 * 4) },
-      { id: "m5", conversationId: "p-e1-e2", auteur: "e1", texte: "Oui pas de souci.", envoyeLe: il(60 * 3 + 50) },
+      { id: "m4", conversationId: "p-e1-e3", auteur: "e3", texte: "Tu peux prendre la 105 à ma place ? Je finis à 14h.", envoyeLe: il(60 * 4) },
+      { id: "m5", conversationId: "p-e1-e3", auteur: "e1", texte: "Oui pas de souci.", envoyeLe: il(60 * 3 + 50) },
     ],
   };
 }
@@ -179,7 +194,7 @@ export function creerDonneesExemple(): Donnees {
   const lundiSuivant = addDays(lundi, 7);
   const jours = [...weekDays(lundi), ...weekDays(lundiSuivant)];
 
-  const envois: EnvoiHoraire[] = ["e1", "e2", "e4"].map((id) => ({
+  const envois: EnvoiHoraire[] = ["e1", "e3", "e6"].map((id) => ({
     employeeId: id,
     lundi,
     valideLe: new Date().toISOString(),
@@ -203,7 +218,7 @@ export function creerDonneesExemple(): Donnees {
       { id: "tapis", nom: "Tapis" },
     ],
     taches,
-    reglages: { pauseMin: 30 },
+    reglages: { pauseMin: 30, nomGouvernante: "Cécile" },
     shifts: [...shiftsPourSemaine(lundi), ...shiftsPourSemaine(lundiSuivant)],
     envois,
     chambresDuJour: Object.fromEntries(jours.map((d) => [d, chambresPourDate(d)])),

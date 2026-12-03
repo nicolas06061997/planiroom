@@ -84,6 +84,18 @@ function ReglagesFilles() {
 
   return (
     <>
+      <TitreSection>Gouvernante</TitreSection>
+      <Carte className="p-4">
+        <Champ label="Prénom">
+          <input
+            value={donnees.reglages.nomGouvernante ?? ""}
+            onChange={(ev) => modifier((d) => ({ ...d, reglages: { ...d.reglages, nomGouvernante: ev.target.value } }))}
+            placeholder="Gouvernante"
+            className={classeInput}
+          />
+        </Champ>
+      </Carte>
+
       <TitreSection>Femmes de chambre</TitreSection>
       <Carte className="divide-y divide-bord/70">
         {donnees.employees.map((e) => (
@@ -94,18 +106,32 @@ function ReglagesFilles() {
             >
               <Avatar prenom={e.prenom || "?"} couleur={e.couleur} />
             </button>
-            <input
-              value={e.prenom}
-              onChange={(ev) => maj(e.id, { prenom: ev.target.value })}
-              className={cx(classeInput, "flex-1 border-transparent bg-transparent px-2 hover:border-bord")}
-              aria-label="Prénom"
-            />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <input
+                value={e.prenom}
+                onChange={(ev) => maj(e.id, { prenom: ev.target.value })}
+                className={cx(classeInput, "min-h-10 w-full border-transparent bg-transparent px-2 hover:border-bord")}
+                aria-label="Prénom"
+              />
+              <button
+                type="button"
+                onClick={() => maj(e.id, { statut: e.statut === "etudiante" ? "fixe" : "etudiante" })}
+                className={cx(
+                  "ml-2 min-h-8 self-start rounded-lg px-2.5 text-[12px] font-semibold",
+                  e.statut === "etudiante" ? "bg-conge-clair text-conge" : "bg-primaire-clair text-primaire"
+                )}
+              >
+                {e.statut === "etudiante" ? "Étudiante / flexi" : "Fixe"}
+              </button>
+            </div>
             <Interrupteur actif={e.actif} onChange={(v) => maj(e.id, { actif: v })} label={`${e.prenom} active`} />
           </div>
         ))}
       </Carte>
       <p className="mt-2 px-1 text-xs text-doux">
-        Touchez la pastille pour changer la couleur. Désactivez une fille pour la retirer du planning sans perdre son historique.
+        Touchez la pastille pour changer la couleur, et « Fixe / Étudiante » pour changer le statut. Une étudiante est toujours
+        mise avec une fixe dans le même bâtiment (Couvent : 100, 200, 002 · Bâtiment 300-400 : 300, 400, 001).
+        Désactivez une fille pour la retirer du planning sans perdre son historique.
       </p>
       <Bouton
         variante="secondaire"
@@ -117,7 +143,7 @@ function ReglagesFilles() {
             ...d,
             employees: [
               ...d.employees,
-              { id: nouvelId("e"), prenom: "Nouvelle", couleur: COULEURS[d.employees.length % COULEURS.length], actif: true },
+              { id: nouvelId("e"), prenom: "Nouvelle", couleur: COULEURS[d.employees.length % COULEURS.length], actif: true, statut: "fixe" },
             ],
           }))
         }

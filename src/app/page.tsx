@@ -80,8 +80,8 @@ export default function Accueil() {
               <ShieldCheck className="h-5.5 w-5.5" />
             </span>
             <span className="flex-1">
-              <span className="block text-base font-semibold">Gouvernante</span>
-              <span className="block text-[13px] text-white/60">Planning, répartition, réglages</span>
+              <span className="block text-base font-semibold">{donnees.reglages.nomGouvernante || "Gouvernante"}</span>
+              <span className="block text-[13px] text-white/60">Gouvernante · planning, répartition, réglages</span>
             </span>
             <ChevronRight className="h-5 w-5 text-white/50" />
           </button>

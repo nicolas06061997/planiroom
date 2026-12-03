@@ -27,8 +27,10 @@ import {
   conversationsExemple,
   creerDonneesExemple,
   DATA_VERSION,
+  equipeHotel,
   MODELE,
   NOUVELLES_COULEURS,
+  shiftsPourSemaine,
   tachesHotel,
 } from "./sampleData";
 import { PARTAGE_ACTIF } from "@/config";
@@ -68,10 +70,24 @@ export function normaliser(d: Donnees): Donnees {
   if (!n.profils || typeof n.profils !== "object") n.profils = {};
   // Ancienne liste provisoire → chambres, secteurs et tâches des feuilles de la gouvernante.
   // (Les chambres du jour et répartitions d'essai sont refaites avec les nouvelles chambres.)
-  if ((n.modele ?? 1) < MODELE) {
+  const modele = n.modele ?? 1;
+  if (modele < 2) {
     n.chambres = chambresHotel();
     n.taches = tachesHotel();
     n.chambresDuJour = Object.fromEntries(Object.keys(n.chambresDuJour ?? {}).map((date) => [date, chambresPourDate(date)]));
+  }
+  // Vraie équipe (fixes + étudiantes), chambre 410, prénom de la gouvernante.
+  // Les horaires d'essai sont refaits pour la nouvelle équipe.
+  if (modele < 3) {
+    if (!n.chambres.some((c) => c.numero === "410"))
+      n.chambres = [...n.chambres, { id: "c410", numero: "410", etage: 4, secteurs: ["D"], active: true }];
+    n.employees = equipeHotel();
+    const lundis = [...new Set(n.shifts.map((x) => mondayOf(x.date)))];
+    n.shifts = lundis.flatMap(shiftsPourSemaine);
+    n.envois = [];
+    n.reglages = { ...n.reglages, nomGouvernante: n.reglages.nomGouvernante ?? "Cécile" };
+  }
+  if (modele < MODELE) {
     n.repartitions = {};
     n.modele = MODELE;
   }

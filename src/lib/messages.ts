@@ -6,7 +6,7 @@ import { useStore } from "./store";
 import { GOUVERNANTE, type Conversation, type Donnees, type Message, type Participant } from "./types";
 
 export function nomParticipant(d: Donnees, p: Participant): string {
-  if (p === GOUVERNANTE) return "Gouvernante";
+  if (p === GOUVERNANTE) return d.reglages?.nomGouvernante || "Gouvernante";
   return d.employees.find((e) => e.id === p)?.prenom ?? "Ancienne collègue";
 }
 

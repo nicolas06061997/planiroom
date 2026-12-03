@@ -14,6 +14,7 @@
  *  5. Tâches « si le temps le permet » : seulement s'il reste assez de temps.
  */
 import { addDays, dureeShift, jourSemaine } from "./dates";
+import { BATIMENTS, batimentDe } from "./types";
 import type {
   CarteFille,
   Chambre,
@@ -117,6 +118,23 @@ export function secteursUtilises(d: Donnees): string[] {
   return [...s].sort();
 }
 
+/**
+ * Bâtiments où une étudiante n'a pas de fixe avec elle (ex. « Couvent »).
+ * La règle : une étudiante / flexi est toujours avec une fixe dans le même bâtiment.
+ */
+export function alertesBatiments(d: Donnees, cartes: Pick<CarteFille, "employeeId" | "secteur">[]): string[] {
+  const alertes: string[] = [];
+  for (const b of BATIMENTS) {
+    const filles = cartes
+      .filter((c) => (b.secteurs as readonly string[]).includes(c.secteur ?? ""))
+      .map((c) => d.employees.find((e) => e.id === c.employeeId));
+    const etudiante = filles.some((e) => e?.statut === "etudiante");
+    const fixe = filles.some((e) => e && e.statut !== "etudiante");
+    if (etudiante && !fixe) alertes.push(b.nom);
+  }
+  return alertes;
+}
+
 export function repartir(d: Donnees, date: ISODate): CarteFille[] {
   const filles = fillesPresentes(d, date);
   if (filles.length === 0) return [];
@@ -140,24 +158,47 @@ export function repartir(d: Donnees, date: ISODate): CarteFille[] {
     if (t.genre === "matin") e.matin = true;
   };
 
-  // 1. Secteurs : une fille par secteur. Chacune garde de préférence le secteur
-  //    qu'elle a eu le plus souvent ; les plus grandes journées d'abord.
+  // 1. Secteurs : une fille par secteur, en respectant les bâtiments (une étudiante
+  //    est toujours avec une fixe). On essaie toutes les possibilités et on garde la
+  //    meilleure : le plus de secteurs couverts, puis la règle des bâtiments, puis
+  //    chacune garde le secteur qu'elle a eu le plus souvent, puis les grandes journées.
   const secteurs = secteursUtilises(d);
-  const libres = [...etat].sort((a, b) => b.fille.capacite - a.fille.capacite);
-  const restants = [...secteurs];
-  while (restants.length && libres.length) {
-    let meilleur: { e: Etat; s: string; n: number } | null = null;
-    for (const e of libres) {
-      for (const s of restants) {
-        const n = hist.secteur(e.fille.employee.id, s);
-        if (!meilleur || n > meilleur.n) meilleur = { e, s, n };
-      }
+  let meilleur: { choix: (Etat | null)[]; note: number[] } | null = null;
+  const essayer = (i: number, choix: (Etat | null)[], pris: Set<Etat>) => {
+    if (i === secteurs.length) {
+      const note = [
+        choix.filter(Boolean).length,
+        -alertesBatiments(
+          d,
+          choix.flatMap((e, k) => (e ? [{ employeeId: e.fille.employee.id, secteur: secteurs[k] }] : []))
+        ).length,
+        choix.reduce((s, e, k) => s + (e ? hist.secteur(e.fille.employee.id, secteurs[k]) : 0), 0),
+        choix.reduce((s, e) => s + (e ? e.fille.capacite : 0), 0),
+      ];
+      const k = meilleur ? note.findIndex((v, j) => v !== meilleur!.note[j]) : -1;
+      const mieux = !meilleur || (k >= 0 && note[k] > meilleur.note[k]);
+      if (mieux) meilleur = { choix: [...choix], note };
+      return;
     }
-    if (!meilleur) break;
-    meilleur.e.carte.secteur = meilleur.s;
-    libres.splice(libres.indexOf(meilleur.e), 1);
-    restants.splice(restants.indexOf(meilleur.s), 1);
-  }
+    for (const e of etat) {
+      if (pris.has(e)) continue;
+      pris.add(e);
+      choix.push(e);
+      essayer(i + 1, choix, pris);
+      choix.pop();
+      pris.delete(e);
+    }
+    // Secteur laissé sans fille (seulement s'il y a moins de filles que de secteurs).
+    if (etat.length - pris.size < secteurs.length - i) {
+      choix.push(null);
+      essayer(i + 1, choix, pris);
+      choix.pop();
+    }
+  };
+  essayer(0, [], new Set());
+  (meilleur as { choix: (Etat | null)[] } | null)?.choix.forEach((e, k) => {
+    if (e) e.carte.secteur = secteurs[k];
+  });
   const deSecteur = (s: string) => etat.find((e) => e.carte.secteur === s);
   const avecChambres = () => etat.filter((e) => e.carte.secteur || e.carte.chambres.length > 0);
 
@@ -176,6 +217,11 @@ export function repartir(d: Donnees, date: ISODate): CarteFille[] {
   for (const c of chambres) {
     const duSecteur = (c.chambre.secteurs ?? []).map(deSecteur).filter((e): e is Etat => !!e);
     let candidates = duSecteur;
+    if (candidates.length === 0) {
+      // Secteur sans fille : d'abord les filles du même bâtiment.
+      const bat = batimentDe(c.chambre.secteurs?.[0]);
+      candidates = etat.filter((e) => e.carte.secteur && batimentDe(e.carte.secteur) === bat);
+    }
     if (candidates.length === 0) {
       // Pas de fille pour ce secteur : on évite celle qui n'a pas de chambres (« 5e », comme la gouvernante).
       candidates = avecChambres();

@@ -155,7 +155,7 @@ export function MenuProfil() {
   const [install, setInstall] = useState(false);
   if (!session) return null;
   const employee = donnees.employees.find((e) => e.id === session.employeeId);
-  const nom = session.role === "gouvernante" ? "Gouvernante" : employee?.prenom ?? "";
+  const nom = session.role === "gouvernante" ? donnees.reglages.nomGouvernante || "Gouvernante" : employee?.prenom ?? "";
   const couleur = employee?.couleur ?? "#4B5563";
 
   return (

@@ -20,7 +20,7 @@ import {
   TitreSection,
 } from "@/components/ui";
 import { formatDuree, formatHeure, formatJourLong, formatJourMoyen, mondayOf } from "@/lib/dates";
-import { chargeCarte, dureeMenage, fillesPresentes, rangTache, tachesDuJour } from "@/lib/repartition";
+import { alertesBatiments, chargeCarte, dureeMenage, fillesPresentes, rangTache, tachesDuJour } from "@/lib/repartition";
 import { useStore } from "@/lib/store";
 import type { CarteFille, TypeMenage } from "@/lib/types";
 
@@ -181,6 +181,16 @@ export function Repartition({ date }: { date: string }) {
           </div>
         )}
 
+        {rep && alertesBatiments(donnees, rep.cartes).length > 0 && (
+          <div className="mt-4 flex items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-4 text-[15px] text-amber-900">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+            <p className="flex-1">
+              {alertesBatiments(donnees, rep.cartes).join(" et ")} : une étudiante est sans fixe dans ce bâtiment
+              (pas assez de fixes ce jour-là).
+            </p>
+          </div>
+        )}
+
         {presentes.length === 0 ? (
           <Carte className="mt-4">
             <EtatVide
@@ -230,6 +240,7 @@ export function Repartition({ date }: { date: string }) {
                         <p className="flex items-center gap-2 text-[17px] font-bold text-encre">
                           {emp.prenom}
                           {carte.secteur && <Pastille ton="primaire">Secteur {carte.secteur}</Pastille>}
+                          {emp.statut === "etudiante" && <Pastille ton="neutre">Étudiante</Pastille>}
                         </p>
                         <p className="flex items-center gap-1 text-[13px] text-doux">
                           <Clock className="h-3.5 w-3.5" />
