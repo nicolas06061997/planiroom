@@ -133,7 +133,7 @@ export function empreinte(d: Donnees, date: ISODate): string {
     return [c.chambreId, c.type, ch?.active, ch?.secteurs];
   });
   const taches = tachesDuJour(d, date).map((t) => [t.id, t.dureeMin, t.genre, t.personnes, t.secteur, t.penible, t.heure]);
-  const texte = JSON.stringify([filles, chambres, taches, d.menages.map((m) => m.dureeMin)]);
+  const texte = JSON.stringify([filles, chambres, taches, d.menages.map((m) => m.dureeMin), d.reglages.chacunSepare !== false]);
   return Math.floor(hasard(texte) * 1e12).toString(36) + texte.length.toString(36);
 }
 
@@ -298,11 +298,14 @@ export function repartir(d: Donnees, date: ISODate): CarteFille[] {
   }
 
   // 6. Tournante et autres tâches : pénibles d'abord, puis les plus longues.
+  // « Chacune dans sa chambre » (par défaut) : une seule personne par tâche, personne
+  //    ne travaille ensemble. Cécile peut en ajouter une à la main si elle veut.
+  const separe = d.reglages.chacunSepare !== false;
   const autres = [...taches.filter((t) => genre(t) === "une"), ...sansSecteur].sort(
     (a, b) => Number(b.penible) - Number(a.penible) || b.dureeMin - a.dureeMin
   );
   for (const t of autres) {
-    const n = Math.min(Math.max(1, t.personnes ?? 1), etat.length);
+    const n = separe ? 1 : Math.min(Math.max(1, t.personnes ?? 1), etat.length);
     const choix = [...etat]
       .sort((a, b) => {
         if (t.penible) {

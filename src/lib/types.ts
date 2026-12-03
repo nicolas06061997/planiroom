@@ -103,6 +103,8 @@ export interface Reglages {
   pauseMatinMin?: number;
   /** Répartition faite et envoyée automatiquement (par défaut : oui). */
   repartitionAuto?: boolean;
+  /** Chacune dans sa chambre : une seule personne par tâche, personne ne travaille ensemble (par défaut : oui). */
+  chacunSepare?: boolean;
   /** Prénom de la gouvernante (affiché dans les messages et à la connexion). */
   nomGouvernante?: string;
 }

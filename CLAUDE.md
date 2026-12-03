@@ -56,6 +56,9 @@ Le design s'inspire de l'appli Céline (carte d'accueil en dégradé, cartes tr�
   une/tournante (`personnes`, rotation 28 jours, variantes liées par `groupe`), tous, secteur, calme (s'il reste du temps).
   Bâtiments (`BATIMENTS` dans types.ts) : Couvent = A+B, Wellness = C+D ; une étudiante (`Employee.statut`) toujours avec une fixe
   dans son bâtiment (choix des secteurs par essai de toutes les combinaisons, `alertesBatiments`). Gouvernante : `reglages.nomGouvernante`.
+  « Chacune dans sa chambre » (`reglages.chacunSepare`, oui par défaut, interrupteur dans Réglages → Répartition) :
+  l'auto-répartition met UNE seule personne par tâche (`n = 1` au lieu de `t.personnes`), personne ne travaille ensemble
+  (les chambres vont déjà à une seule fille par les secteurs). Cécile peut en ajouter une à la main. Inclus dans `empreinte()`.
   Répartition AUTOMATIQUE (`repartitionsAuto` dans store.tsx, réglage `reglages.repartitionAuto`, oui par défaut) : aujourd'hui
   + 13 jours, envoyée directement ; `Repartition.auto` = `empreinte()` des infos ; refaite si elles changent, sauf si modifiée
   ou cochée (modifierCartes retire `auto`). Rotation : historique pondéré (récent compte plus) + `hasard()` déterministe.

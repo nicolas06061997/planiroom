@@ -694,6 +694,20 @@ function ReglagesGeneral() {
             label="Répartition automatique"
           />
         </div>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-black/5 pt-4">
+          <div>
+            <p className="text-[15px] font-semibold text-encre">Chacune dans sa chambre</p>
+            <p className="text-[13px] leading-snug text-doux">
+              Chaque fille travaille seule : une seule personne par chambre et par tâche, personne ne travaille ensemble. Vous
+              pouvez toujours ajouter quelqu'un à la main sur une tâche.
+            </p>
+          </div>
+          <Interrupteur
+            actif={donnees.reglages.chacunSepare !== false}
+            onChange={(v) => modifier((d) => ({ ...d, reglages: { ...d.reglages, chacunSepare: v } }))}
+            label="Chacune dans sa chambre"
+          />
+        </div>
       </Carte>
 
       <TitreSection>💾 Sauvegarde</TitreSection>
