@@ -19,7 +19,7 @@ import {
 } from "@/components/ui";
 import { PARTAGE_ACTIF } from "@/config";
 import { formatDuree, JOURS_COURTS, today } from "@/lib/dates";
-import { useStore } from "@/lib/store";
+import { estChef, useStore } from "@/lib/store";
 import { SECTEURS, type Chambre, type Donnees, type GenreTache, type JourSemaine, type Tache } from "@/lib/types";
 
 const ONGLETS = ["Filles", "Chambres", "Tâches", "Ménages", "Général"] as const;
@@ -38,7 +38,7 @@ export default function ReglagesPage() {
   const [onglet, setOnglet] = useState<Onglet>("Filles");
 
   useEffect(() => {
-    if (session && session.role !== "gouvernante") router.replace("/mes-taches");
+    if (session && !estChef(session)) router.replace("/mes-taches");
   }, [session, router]);
 
   return (

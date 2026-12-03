@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Clock, Pencil, RefreshCw, Send, Shuffle, Sparkles, Trash2, UserRoundX } from "lucide-react";
+import { AlertTriangle, Check, Clock, Pencil, Plus, RefreshCw, Send, Shuffle, Sparkles, Trash2, UserRoundX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { BandeJours } from "@/components/BandeJours";
@@ -21,8 +21,8 @@ import {
 } from "@/components/ui";
 import { formatDuree, formatHeure, formatJourLong, formatJourMoyen, mondayOf } from "@/lib/dates";
 import { alertesBatiments, chargeCarte, dureeMenage, fillesPresentes, rangTache, tachesDuJour } from "@/lib/repartition";
-import { useStore } from "@/lib/store";
-import type { CarteFille, TypeMenage } from "@/lib/types";
+import { estChef, useStore } from "@/lib/store";
+import { SECTEURS, type CarteFille, type TypeMenage } from "@/lib/types";
 
 type Element =
   | { genre: "chambre"; id: string; type: TypeMenage; de: string | null }
@@ -41,9 +41,12 @@ export function Repartition({ date }: { date: string }) {
   const [editeurChambres, setEditeurChambres] = useState(false);
   const [selection, setSelection] = useState<Element | null>(null);
   const [confirmation, setConfirmation] = useState(false);
+  /** Fille à qui la gouvernante ajoute une tâche / change le secteur. */
+  const [ajoutPour, setAjoutPour] = useState<string | null>(null);
+  const [secteurPour, setSecteurPour] = useState<string | null>(null);
 
   useEffect(() => {
-    if (session && session.role !== "gouvernante") router.replace("/mes-taches/");
+    if (session && !estChef(session)) router.replace("/mes-taches/");
   }, [session, router]);
 
   const rep = donnees.repartitions[date];
@@ -104,6 +107,64 @@ export function Repartition({ date }: { date: string }) {
       })
     );
     setSelection(null);
+  };
+
+  /** Ajoute n'importe quelle tâche à une fille (même si elle n'est pas prévue ce jour-là). */
+  const ajouterTache = (employeeId: string, tacheId: string) => {
+    modifierCartes(date, (cartes) =>
+      cartes.map((c) =>
+        c.employeeId === employeeId && !c.taches.some((x) => x.tacheId === tacheId)
+          ? {
+              ...c,
+              taches: [...c.taches, { tacheId, fait: false }].sort((a, b) =>
+                rangTache(nomTache(a.tacheId)).localeCompare(rangTache(nomTache(b.tacheId)))
+              ),
+            }
+          : c
+      )
+    );
+    setAjoutPour(null);
+  };
+
+  /**
+   * Change le secteur d'une fille pour la journée. Si une autre fille l'avait, elles échangent :
+   * leurs chambres de secteur et leurs tâches de secteur passent avec.
+   */
+  const changerSecteur = (employeeId: string, nouveau: string | undefined) => {
+    const deSecteur = (sct: string | undefined) => (id: string) => {
+      const ch = donnees.chambres.find((x) => x.id === id);
+      return !!sct && ch?.secteurs?.length === 1 && ch.secteurs[0] === sct;
+    };
+    const tacheDeSecteur = (sct: string | undefined) => (id: string) => {
+      const t = nomTache(id);
+      return !!sct && t?.genre === "secteur" && t.secteur === sct;
+    };
+    modifierCartes(date, (cartes) => {
+      const moi = cartes.find((c) => c.employeeId === employeeId);
+      if (!moi) return cartes;
+      const ancien = moi.secteur;
+      const autre = nouveau ? cartes.find((c) => c.employeeId !== employeeId && c.secteur === nouveau) : undefined;
+      return cartes.map((c) => {
+        if (c !== moi && c !== autre) return c;
+        const donne = c === moi ? ancien : nouveau; // secteur qu'elle quitte
+        const recoit = c === moi ? nouveau : ancien; // secteur qu'elle prend
+        const source = c === moi ? autre : moi;
+        const garderCh = c.chambres.filter((x) => !(autre && deSecteur(donne)(x.chambreId)));
+        const garderTa = c.taches.filter((x) => !(autre && tacheDeSecteur(donne)(x.tacheId)));
+        const prisesCh = autre && source ? source.chambres.filter((x) => deSecteur(recoit)(x.chambreId)) : [];
+        const prisesTa = autre && source ? source.taches.filter((x) => tacheDeSecteur(recoit)(x.tacheId)) : [];
+        const { secteur: _s, ...reste } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
+        return {
+          ...reste,
+          ...(recoit ? { secteur: recoit } : {}),
+          chambres: [...garderCh, ...prisesCh].sort((a, b) => numero(a.chambreId).localeCompare(numero(b.chambreId))),
+          taches: [...garderTa, ...prisesTa].sort((a, b) =>
+            rangTache(nomTache(a.tacheId)).localeCompare(rangTache(nomTache(b.tacheId)))
+          ),
+        };
+      });
+    });
+    setSecteurPour(null);
   };
 
   const dureeElement = (el: Element) => (el.genre === "chambre" ? dureeMenage(donnees, el.type) : nomTache(el.id)?.dureeMin ?? 0);
@@ -239,7 +300,17 @@ export function Repartition({ date }: { date: string }) {
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 text-[17px] font-bold text-encre">
                           {emp.prenom}
-                          {carte.secteur && <Pastille ton="primaire">Secteur {carte.secteur}</Pastille>}
+                          {edition ? (
+                            <button
+                              type="button"
+                              onClick={() => setSecteurPour(carte.employeeId)}
+                              className="min-h-9 rounded-full bg-primaire-clair px-3 text-xs font-semibold text-primaire ring-2 ring-black/10"
+                            >
+                              {carte.secteur ? `Secteur ${carte.secteur}` : "Secteur ?"}
+                            </button>
+                          ) : (
+                            carte.secteur && <Pastille ton="primaire">Secteur {carte.secteur}</Pastille>
+                          )}
                           {emp.statut === "etudiante" && <Pastille ton="neutre">Étudiante</Pastille>}
                         </p>
                         <p className="flex items-center gap-1 text-[13px] text-doux">
@@ -286,7 +357,18 @@ export function Repartition({ date }: { date: string }) {
                       </div>
                     )}
 
-                    <p className="mb-2 mt-5 text-[12px] font-bold uppercase tracking-wider text-doux">Tâches · {carte.taches.length}</p>
+                    <div className="mb-2 mt-5 flex items-center justify-between">
+                      <p className="text-[12px] font-bold uppercase tracking-wider text-doux">Tâches · {carte.taches.length}</p>
+                      {edition && (
+                        <button
+                          type="button"
+                          onClick={() => setAjoutPour(carte.employeeId)}
+                          className="flex min-h-10 items-center gap-1 rounded-full bg-primaire-clair px-3 text-[13px] font-semibold text-primaire"
+                        >
+                          <Plus className="h-4 w-4" /> Ajouter
+                        </button>
+                      )}
+                    </div>
                     {carte.taches.length === 0 ? (
                       <p className="text-sm text-pale">Aucune tâche</p>
                     ) : (
@@ -370,7 +452,11 @@ export function Repartition({ date }: { date: string }) {
               </>
             )}
 
-            {edition && <p className="mt-4 text-center text-[14px] text-doux">Touchez une chambre ou une tâche pour la déplacer.</p>}
+            {edition && (
+              <p className="mt-4 text-center text-[14px] text-doux">
+                Touchez une chambre ou une tâche pour la déplacer, le secteur pour le changer, « Ajouter » pour donner une tâche en plus.
+              </p>
+            )}
 
             <BarreActions>
               {edition ? (
@@ -402,6 +488,66 @@ export function Repartition({ date }: { date: string }) {
           </>
         )}
       </Page>
+
+      <Feuille
+        ouverte={!!ajoutPour}
+        onFermer={() => setAjoutPour(null)}
+        titre={`Tâche en plus pour ${donnees.employees.find((e) => e.id === ajoutPour)?.prenom ?? ""}`}
+      >
+        <div className="flex flex-col gap-2">
+          {donnees.taches
+            .filter((t) => t.active && !rep?.cartes.find((c) => c.employeeId === ajoutPour)?.taches.some((x) => x.tacheId === t.id))
+            .sort((a, b) => Number(!taches.includes(a)) - Number(!taches.includes(b)) || a.nom.localeCompare(b.nom))
+            .map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => ajoutPour && ajouterTache(ajoutPour, t.id)}
+                className="flex min-h-14 items-center gap-3 rounded-2xl border border-bord px-4 py-2 text-left active:bg-gray-50"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold leading-snug text-encre">{t.nom}</span>
+                  <span className="block text-[12px] text-doux">
+                    {taches.includes(t) ? "Prévue aujourd'hui" : "Pas prévue aujourd'hui"}
+                    {etiquetteTache(t) ? ` · ${etiquetteTache(t)}` : ""}
+                  </span>
+                </span>
+                <span className="text-xs text-doux tabular-nums">{formatDuree(t.dureeMin)}</span>
+              </button>
+            ))}
+        </div>
+      </Feuille>
+
+      <Feuille
+        ouverte={!!secteurPour}
+        onFermer={() => setSecteurPour(null)}
+        titre={`Secteur de ${donnees.employees.find((e) => e.id === secteurPour)?.prenom ?? ""}`}
+      >
+        <p className="mb-3 text-[15px] text-doux">Si une autre fille a ce secteur, elles échangent (avec les chambres du secteur).</p>
+        <div className="grid grid-cols-2 gap-2">
+          {[...SECTEURS, undefined].map((sct) => {
+            const qui = sct ? rep?.cartes.find((c) => c.secteur === sct && c.employeeId !== secteurPour) : undefined;
+            const actuel = rep?.cartes.find((c) => c.employeeId === secteurPour)?.secteur === sct;
+            return (
+              <button
+                key={sct ?? "aucun"}
+                type="button"
+                disabled={actuel}
+                onClick={() => secteurPour && changerSecteur(secteurPour, sct)}
+                className={cx(
+                  "min-h-16 rounded-2xl border px-3 py-2 text-left",
+                  actuel ? "border-primaire bg-primaire-clair" : "border-bord active:bg-gray-50"
+                )}
+              >
+                <span className="block text-[16px] font-bold text-encre">{sct ? `Secteur ${sct}` : "Pas de secteur"}</span>
+                <span className="block text-[12px] text-doux">
+                  {actuel ? "Actuellement" : qui ? `Échange avec ${donnees.employees.find((e) => e.id === qui.employeeId)?.prenom}` : "Libre"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </Feuille>
 
       <EditeurChambresDuJour date={date} ouverte={editeurChambres} onFermer={() => setEditeurChambres(false)} />
 

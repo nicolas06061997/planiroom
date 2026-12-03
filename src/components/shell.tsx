@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  Activity,
   ArrowLeft,
+  Lightbulb,
   CalendarClock,
   House,
   CalendarDays,
@@ -21,7 +23,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BASE, PARTAGE_ACTIF, VERSION } from "@/config";
 import { Marque } from "./Marque";
 import { useTotalNonLus } from "@/lib/messages";
-import { moiDe, useStore } from "@/lib/store";
+import { estChef, moiDe, useStore } from "@/lib/store";
+import { FeuilleSignalement } from "./Signalement";
 import { AlerteMessages } from "./AlerteMessages";
 import { BandeauHorsLigne } from "./BandeauHorsLigne";
 import { EcranRecuperation } from "./EcranRecuperation";
@@ -36,6 +39,8 @@ const ONGLETS = [
   { href: "/mes-taches/", label: "Mes tâches", icone: ListChecks, actifSi: ["/mes-taches"] },
   { href: "/messages/", label: "Messages", icone: MessageCircle, actifSi: ["/messages"] },
 ];
+/** Onglet en plus pour Nicolas. */
+const ONGLET_SUIVI = { href: "/suivi/", label: "Suivi", icone: Activity, actifSi: ["/suivi"] };
 
 /* ---------- Barre de navigation du bas ---------- */
 
@@ -43,10 +48,15 @@ export function BarreNavigation() {
   const pathname = usePathname();
   const { donnees, session } = useStore();
   const nonLus = useTotalNonLus(donnees, moiDe(session));
+  const admin = session?.role === "admin";
+  const onglets = admin
+    ? [...ONGLETS.map((o) => (o.href === "/mes-taches/" ? { ...o, label: "Tâches" } : o)), ONGLET_SUIVI]
+    : ONGLETS;
+  const aRegler = admin ? (donnees.signalements ?? []).filter((x) => !x.regle).length : 0;
   return (
     <nav aria-label="Navigation principale" className="verre-blanc pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-black/5 shadow-nav">
-      <ul className="mx-auto grid max-w-2xl grid-cols-4 px-1">
-        {ONGLETS.map(({ href, label, icone: Icone, actifSi }) => {
+      <ul className={cx("mx-auto grid max-w-2xl px-1", admin ? "grid-cols-5" : "grid-cols-4")}>
+        {onglets.map(({ href, label, icone: Icone, actifSi }) => {
           const actif = actifSi.some((p) => pathname.startsWith(p));
           return (
             <li key={href}>
@@ -65,6 +75,11 @@ export function BarreNavigation() {
                   )}
                 >
                   <Icone className="h-5.5 w-5.5" strokeWidth={actif ? 2.3 : 1.9} />
+                  {href === "/suivi/" && aRegler > 0 && (
+                    <span className="absolute -top-0.5 right-2.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-conge px-1 text-[11px] font-bold text-white ring-2 ring-white">
+                      {aRegler}
+                    </span>
+                  )}
                   {href === "/messages/" && nonLus > 0 && (
                     <span className="absolute -top-0.5 right-2.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-conge px-1 text-[11px] font-bold text-white ring-2 ring-white">
                       {nonLus}
@@ -153,9 +168,15 @@ export function MenuProfil() {
   const router = useRouter();
   const [ouvert, setOuvert] = useState(false);
   const [install, setInstall] = useState(false);
+  const [signaler, setSignaler] = useState(false);
   if (!session) return null;
   const employee = donnees.employees.find((e) => e.id === session.employeeId);
-  const nom = session.role === "gouvernante" ? donnees.reglages.nomGouvernante || "Gouvernante" : employee?.prenom ?? "";
+  const nom =
+    session.role === "admin"
+      ? "Nicolas"
+      : session.role === "gouvernante"
+        ? donnees.reglages.nomGouvernante || "Gouvernante"
+        : employee?.prenom ?? "";
   const couleur = employee?.couleur ?? "#4B5563";
 
   return (
@@ -173,11 +194,23 @@ export function MenuProfil() {
           <Avatar prenom={nom} couleur={couleur} taille={48} />
           <div className="min-w-0 flex-1">
             <p className="text-[17px] font-bold text-encre">{nom}</p>
-            <p className="text-[13px] text-doux">{session.role === "gouvernante" ? "Administratrice" : "Femme de chambre"}</p>
+            <p className="text-[13px] text-doux">{session.role === "admin" ? "Suivi de l'appli" : session.role === "gouvernante" ? "Gouvernante · la chef" : "Femme de chambre"}</p>
           </div>
         </div>
         <div className="flex flex-col gap-1">
-          {session.role === "gouvernante" && (
+          {session.role === "admin" && (
+            <LigneMenu
+              icone={<Activity className="h-5 w-5" />}
+              onClick={() => {
+                setOuvert(false);
+                router.push("/suivi/");
+              }}
+            >
+              Suivi de l&apos;appli
+              <span className="block text-[13px] font-normal text-doux">Erreurs, vérifications, signalements</span>
+            </LigneMenu>
+          )}
+          {estChef(session) && (
             <LigneMenu
               icone={<Settings className="h-5 w-5" />}
               onClick={() => {
@@ -190,6 +223,18 @@ export function MenuProfil() {
             </LigneMenu>
           )}
           <LigneNotifications />
+          {session.role !== "admin" && (
+            <LigneMenu
+              icone={<Lightbulb className="h-5 w-5" />}
+              onClick={() => {
+                setOuvert(false);
+                setSignaler(true);
+              }}
+            >
+              Signaler un problème ou une idée
+              <span className="block text-[13px] font-normal text-doux">Envoyé à Nicolas, qui s&apos;occupe de l&apos;appli</span>
+            </LigneMenu>
+          )}
           {!estInstallee() && (
             <LigneMenu
               icone={<Smartphone className="h-5 w-5" />}
@@ -221,6 +266,7 @@ export function MenuProfil() {
         </p>
       </Feuille>
       {install && <EcranInstallation onFermer={() => setInstall(false)} />}
+      <FeuilleSignalement ouverte={signaler} onFermer={() => setSignaler(false)} />
     </>
   );
 }

@@ -3,21 +3,23 @@
 
 import { useCallback, useEffect } from "react";
 import { useStore } from "./store";
-import { GOUVERNANTE, type Conversation, type Donnees, type Message, type Participant } from "./types";
+import { GOUVERNANTE, NICOLAS, type Conversation, type Donnees, type Message, type Participant } from "./types";
 
 export function nomParticipant(d: Donnees, p: Participant): string {
   if (p === GOUVERNANTE) return d.reglages?.nomGouvernante || "Gouvernante";
+  if (p === NICOLAS) return "Nicolas";
   return d.employees.find((e) => e.id === p)?.prenom ?? "Ancienne collègue";
 }
 
 export function couleurParticipant(d: Donnees, p: Participant): string {
   if (p === GOUVERNANTE) return "#0F172A";
+  if (p === NICOLAS) return "#334155";
   return d.employees.find((e) => e.id === p)?.couleur ?? "#6B7280";
 }
 
-/** Tout le monde qui peut participer au chat (filles actives + gouvernante). */
+/** Tout le monde qui peut participer au chat (gouvernante + filles actives + Nicolas). */
 export function participants(d: Donnees): Participant[] {
-  return [GOUVERNANTE, ...d.employees.filter((e) => e.actif).map((e) => e.id)];
+  return [GOUVERNANTE, ...d.employees.filter((e) => e.actif).map((e) => e.id), NICOLAS];
 }
 
 export function membresDe(d: Donnees, c: Conversation): Participant[] {

@@ -72,5 +72,13 @@ Le design s'inspire de l'appli Céline (carte d'accueil en dégradé, cartes tr�
 - Mises à jour : `public/version.json` écrit au build ; l'appli recharge une fois par version, sinon bandeau. SW `public/sw.js?v=VERSION`.
 - Installation : `src/components/Installation.tsx` (iPhone Safari / WhatsApp → x-safari-https, Android → invite ou intent Chrome), « Plus tard » = 24 h.
 
+## Rôles
+- Gouvernante (Cécile) = la chef : tout (planning, répartition, réglages) ; dans la répartition elle peut déplacer, ajouter
+  n'importe quelle tâche, changer / échanger le secteur d'une fille. `estChef(session)` = gouvernante ou admin.
+- Nicolas (l'utilisateur, `role: "admin"`, participant `NICOLAS`) : accès discret = toucher 5 fois « Version bêta » sur l'écran
+  de connexion. Mêmes droits + onglet « Suivi » (`/suivi/`) : signalements de l'équipe (`Donnees.signalements`, envoyés depuis
+  ⚙️ → « Signaler un problème ou une idée », `components/Signalement.tsx`), vérifications (`lib/verifications.ts`),
+  journal d'erreurs du téléphone (`lib/journal.ts`, `planiroom:erreurs`, 418 ignorée), chiffres, outils.
+
 ## Vérifier avant de livrer
 `npx tsc --noEmit`, `npx next build`, puis captures Playwright sur iPhone SE, iPhone 13 et Galaxy (servir `out/`).

@@ -8,7 +8,7 @@ import { EnTete, Page } from "@/components/shell";
 import { Avatar, Bouton, Carte, CarteAccueil, cx, StatAccueil, TitreSection } from "@/components/ui";
 import { addDays, formatHeure, formatSemaineCourte, fromISO, JOURS_COURTS, mondayOf, today, weekDays } from "@/lib/dates";
 import { fillesPresentes, shiftDe } from "@/lib/repartition";
-import { useStore } from "@/lib/store";
+import { estChef, useStore } from "@/lib/store";
 
 export default function PlanningPage() {
   return (
@@ -24,7 +24,7 @@ function Planning() {
   const params = useSearchParams();
   const lundi = mondayOf(params.get("semaine") ?? today());
   const jours = weekDays(lundi);
-  const estAdmin = session?.role === "gouvernante";
+  const estAdmin = estChef(session);
   const filles = donnees.employees.filter((e) => e.actif);
 
   const allerSemaine = (n: number) => router.replace(`/planning/?semaine=${addDays(lundi, n * 7)}`, { scroll: false });

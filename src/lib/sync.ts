@@ -12,6 +12,7 @@
 import { CODE_HOTEL, FIREBASE_URL, PARTAGE_ACTIF } from "@/config";
 import { DATA_VERSION } from "./sampleData";
 import type {
+  Signalement,
   CarteFille,
   ChambreDuJour,
   Donnees,
@@ -57,6 +58,7 @@ export function versArbre(d: Donnees): Arbre {
       Object.entries(d.chambresDuJour).map(([date, l]) => [date, Object.fromEntries(l.map((c) => [c.chambreId, c.type]))])
     ),
     conversations: parId(d.conversations),
+    signalements: parId(d.signalements ?? []),
     profils: d.profils ?? {},
     messages: d.messages.reduce<Arbre>((acc, m) => {
       (acc[m.conversationId] ??= {})[m.id] = m;
@@ -131,6 +133,10 @@ export function depuisArbre(a: Arbre): Donnees {
       membres: tableau<string>(c.membres),
     })),
     profils: (a.profils ?? {}) as Donnees["profils"],
+    signalements: liste<Signalement & { o?: number }>(a.signalements).map((x) => ({
+      ...sansOrdre(x),
+      ...(x.erreurs ? { erreurs: tableau<string>(x.erreurs) } : {}),
+    })),
     ...(a.modele ? { modele: a.modele as number } : {}),
     messages: Object.values<Arbre>(a.messages ?? {})
       .flatMap((parConv) => Object.values(parConv ?? {}) as Donnees["messages"])
@@ -140,7 +146,7 @@ export function depuisArbre(a: Arbre): Donnees {
 
 /* ---------- Découpage en petits morceaux ---------- */
 
-const PROFONDEUR_2 = ["employees", "chambres", "menages", "articlesLinge", "taches", "shifts", "envois", "chambresDuJour", "conversations", "profils"];
+const PROFONDEUR_2 = ["employees", "chambres", "menages", "articlesLinge", "taches", "shifts", "envois", "chambresDuJour", "conversations", "profils", "signalements"];
 
 /** Transforme l'arbre en { "chemin": "valeur JSON" } au bon niveau de détail. */
 function aplatir(a: Arbre): Record<string, string> {

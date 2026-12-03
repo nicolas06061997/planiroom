@@ -2,7 +2,7 @@
 
 import { ChevronRight, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { BandeauInstallation, InstallationAuto } from "@/components/Installation";
 import { EcranRecuperation } from "@/components/EcranRecuperation";
 import { Chargement } from "@/components/shell";
@@ -18,10 +18,12 @@ import type { Session } from "@/lib/types";
  */
 export default function Accueil() {
   const { pret, session, setSession, donnees, attenteDonnees } = useStore();
+  const touches = useRef<number[]>([]);
   const router = useRouter();
 
   useEffect(() => {
-    if (pret && session) router.replace(session.role === "gouvernante" ? "/planning/" : "/mes-taches/");
+    if (pret && session)
+      router.replace(session.role === "admin" ? "/suivi/" : session.role === "gouvernante" ? "/planning/" : "/mes-taches/");
   }, [pret, session, router]);
 
   if (pret && attenteDonnees) return <EcranRecuperation />;
@@ -86,7 +88,17 @@ export default function Accueil() {
             <ChevronRight className="h-5 w-5 text-white/50" />
           </button>
 
-          <p className="pb-6 pt-8 text-center text-xs text-pale">Version bêta</p>
+          {/* Accès discret de Nicolas (suivi de l'appli) : toucher 5 fois « Version bêta ». */}
+          <p
+            className="select-none pb-6 pt-8 text-center text-xs text-pale"
+            onClick={() => {
+              const t = Date.now();
+              touches.current = [...touches.current.filter((x) => t - x < 3000), t];
+              if (touches.current.length >= 5) choisir({ role: "admin" });
+            }}
+          >
+            Version bêta
+          </p>
         </div>
       </div>
       <InstallationAuto />

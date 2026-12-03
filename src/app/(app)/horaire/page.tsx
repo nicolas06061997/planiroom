@@ -24,13 +24,13 @@ import { preparerImage } from "@/lib/image";
 import { lireCapture } from "@/lib/lecture";
 import type { JourLu } from "@/lib/lectureHoraire";
 import { shiftDe } from "@/lib/repartition";
-import { useStore } from "@/lib/store";
+import { estChef, useStore } from "@/lib/store";
 
 type Etape = "repos" | "lecture" | "verification" | "envoye";
 
 export default function HorairePage() {
   const { donnees, session, enregistrerHoraire } = useStore();
-  const estAdmin = session?.role === "gouvernante";
+  const estAdmin = estChef(session);
   const [choix, setChoix] = useState<string>();
   const employeeId = useFilleCourante(choix);
   const employee = donnees.employees.find((e) => e.id === employeeId);

@@ -34,9 +34,10 @@ import {
   tachesHotel,
 } from "./sampleData";
 import { PARTAGE_ACTIF } from "@/config";
+import { installerJournal } from "./journal";
 import { renvoyerPhotosEnAttente } from "./photos";
 import { Synchro, type EtatSynchro } from "./sync";
-import { GOUVERNANTE, type CarteFille, type Donnees, type ISODate, type Message, type Participant, type Profil, type Repartition, type Session, type Shift } from "./types";
+import { GOUVERNANTE, NICOLAS, type CarteFille, type Donnees, type ISODate, type Message, type Participant, type Profil, type Repartition, type Session, type Shift, type Signalement } from "./types";
 
 const CLE_DONNEES = "planiroom:donnees";
 const CLE_SESSION = "planiroom:session";
@@ -189,6 +190,10 @@ interface StoreValue {
   majProfil: (p: Participant, fn: (profil: Profil) => Profil) => void;
   /** Remplace toutes les données (restauration d'une sauvegarde). */
   restaurer: (d: Donnees) => void;
+  /** Envoie un problème ou une idée à Nicolas. */
+  signaler: (s: Omit<Signalement, "id" | "creeLe">) => void;
+  /** Modifie ou retire (fn renvoie null) un signalement. */
+  majSignalement: (id: string, fn: (s: Signalement) => Signalement | null) => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -237,6 +242,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const modifier = useCallback((fn: (d: Donnees) => Donnees) => setDonnees(fn), []);
+
+  // Journal des erreurs de ce téléphone (onglet Suivi de Nicolas).
+  useEffect(() => installerJournal(), []);
 
   const enregistrerHoraire = useCallback((employeeId: string, shifts: Shift[]) => {
     setDonnees((d) => {
@@ -300,6 +308,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         },
       };
     });
+  }, []);
+
+  const signaler = useCallback((sig: Omit<Signalement, "id" | "creeLe">) => {
+    const id = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    setDonnees((d) => ({ ...d, signalements: [...(d.signalements ?? []), { ...sig, id, creeLe: new Date().toISOString() }] }));
+  }, []);
+
+  const majSignalement = useCallback((id: string, fn: (s: Signalement) => Signalement | null) => {
+    setDonnees((d) => ({
+      ...d,
+      signalements: (d.signalements ?? []).flatMap((x) => {
+        if (x.id !== id) return [x];
+        const r = fn(x);
+        return r ? [r] : [];
+      }),
+    }));
   }, []);
 
   const majProfil = useCallback((p: Participant, fn: (profil: Profil) => Profil) => {
@@ -370,6 +394,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       creerConversation,
       majProfil,
       restaurer,
+      signaler,
+      majSignalement,
     }),
     [
       pret,
@@ -389,6 +415,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       creerConversation,
       majProfil,
       restaurer,
+      signaler,
+      majSignalement,
     ]
   );
 
@@ -404,7 +432,13 @@ export function useStore(): StoreValue {
 /** La personne connectée, comme participant du chat. */
 export function moiDe(session: Session | null): Participant | null {
   if (!session) return null;
+  if (session.role === "admin") return NICOLAS;
   return session.role === "gouvernante" ? GOUVERNANTE : session.employeeId ?? null;
+}
+
+/** La gouvernante (la chef) et Nicolas peuvent tout faire : planning, répartition, réglages. */
+export function estChef(session: Session | null): boolean {
+  return session?.role === "gouvernante" || session?.role === "admin";
 }
 
 /** Petits raccourcis pratiques pour les écrans. */

@@ -9,7 +9,8 @@ export type ISODate = string;
 /** Heure au format HH:MM (ex. "08:00"). */
 export type Heure = string;
 
-export type Role = "gouvernante" | "employee";
+/** "admin" = Nicolas : suivi de l'appli (erreurs, vérifications), mêmes droits que la gouvernante. */
+export type Role = "gouvernante" | "employee" | "admin";
 
 export interface Employee {
   id: string;
@@ -168,6 +169,7 @@ export interface Repartition {
 /** Une personne dans le chat : l'id d'une fille, ou "gouvernante". */
 export type Participant = string;
 export const GOUVERNANTE: Participant = "gouvernante";
+export const NICOLAS: Participant = "nicolas";
 
 export interface Conversation {
   id: string;
@@ -206,6 +208,21 @@ export interface Profil {
   lus?: Record<string, string>;
 }
 
+/** Un problème ou une idée signalé à Nicolas depuis l'appli. */
+export interface Signalement {
+  id: string;
+  auteur: Participant;
+  texte: string;
+  creeLe: string;
+  /** Page où était la personne, version de l'appli, téléphone. */
+  page?: string;
+  version?: string;
+  appareil?: string;
+  /** Dernières erreurs de ce téléphone au moment du signalement. */
+  erreurs?: string[];
+  regle?: boolean;
+}
+
 export interface Donnees {
   version: number;
   employees: Employee[];
@@ -223,6 +240,8 @@ export interface Donnees {
   messages: Message[];
   /** Réglages personnels, par personne (id d'une fille ou "gouvernante"). */
   profils: Record<Participant, Profil>;
+  /** Problèmes et idées envoyés à Nicolas. */
+  signalements?: Signalement[];
   /** Version de la liste chambres / tâches (2 = feuilles de la gouvernante, décembre 2026). */
   modele?: number;
 }

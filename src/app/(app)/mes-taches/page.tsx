@@ -21,7 +21,7 @@ import {
 } from "@/components/ui";
 import { formatDuree, formatHeure, formatJourLong, today } from "@/lib/dates";
 import { dureeMenage, shiftDe } from "@/lib/repartition";
-import { useStore } from "@/lib/store";
+import { estChef, useStore } from "@/lib/store";
 import type { CarteFille } from "@/lib/types";
 
 const NOTES_RAPIDES = [
@@ -39,7 +39,7 @@ const salutation = () => (new Date().getHours() < 18 ? "Bonjour" : "Bonsoir");
 
 export default function MesTachesPage() {
   const { donnees, session, modifierCartes } = useStore();
-  const estAdmin = session?.role === "gouvernante";
+  const estAdmin = estChef(session);
   const [choix, setChoix] = useState<string>();
   const employeeId = useFilleCourante(choix);
   const employee = donnees.employees.find((e) => e.id === employeeId);
