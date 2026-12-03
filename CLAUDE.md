@@ -54,8 +54,9 @@ Le design s'inspire de l'appli Céline (carte d'accueil en dégradé, cartes tr�
 - Répartition : `src/lib/repartition.ts`. Secteurs de chambres A–D (`Chambre.secteurs`, 002 = A ou B), une fille par secteur
   (elle garde de préférence le même), `CarteFille.secteur`. Tâches typées par `Tache.genre` : matin (une par fille, `heure`),
   une/tournante (`personnes`, rotation 28 jours, variantes liées par `groupe`), tous, secteur, calme (s'il reste du temps).
-  Bâtiments (`BATIMENTS` dans types.ts) : Couvent = A+B, l'autre = C+D ; une étudiante (`Employee.statut`) toujours avec une fixe
+  Bâtiments (`BATIMENTS` dans types.ts) : Couvent = A+B, Wellness = C+D ; une étudiante (`Employee.statut`) toujours avec une fixe
   dans son bâtiment (choix des secteurs par essai de toutes les combinaisons, `alertesBatiments`). Gouvernante : `reglages.nomGouvernante`.
+  Journée type (docs) : pauses `reglages.pauseMatinMin` (dès 4 h) + `pauseMin` midi (dès 6 h).
   Liste réelle dans `docs/infos-gouvernante.md` et `tachesHotel()` ; anciennes données migrées via `Donnees.modele` (normaliser).
 - Lecture des captures : `serveur/lire-horaire.ts` (API Claude vision, à héberger à part), client `src/lib/lecture.ts` (démo sans LECTURE_URL).
 - Sans internet : `scripts/precache.mjs` (lancé par `npm run build`) écrit `out/precache.json` ; `public/sw.js` télécharge

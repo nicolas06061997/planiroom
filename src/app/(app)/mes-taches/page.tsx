@@ -212,7 +212,7 @@ export default function MesTachesPage() {
           </Carte>
         ) : (
           <>
-            {listeTaches("☀️ Pour commencer", carte.taches.filter((t) => estMatin(t.tacheId)))}
+            {listeTaches("☀️ Pour commencer · nettoyage commun", carte.taches.filter((t) => estMatin(t.tacheId)))}
             <TitreSection action={<span className="text-[13px] font-medium text-doux">{carte.chambres.length} à faire</span>}>
               🧹 Mes chambres{carte.secteur ? ` · secteur ${carte.secteur}` : ""}
             </TitreSection>
@@ -238,7 +238,7 @@ export default function MesTachesPage() {
             </Carte>
 
 
-            {listeTaches("✨ Mes tâches", carte.taches.filter((t) => !estMatin(t.tacheId)))}
+            {listeTaches("🌇 En fin de journée", carte.taches.filter((t) => !estMatin(t.tacheId)))}
 
             {linge.size > 0 && (
               <>

@@ -10,7 +10,7 @@ Transcription validée par l'utilisateur (réponses du 3/12/2026) :
 - la 5e personne du jour est la gouvernante : pas de chambres ce jour-là ;
 - durées : inconnues → estimations dans l'appli (Réglages → Tâches).
 
-Pas encore confirmé : jour des escaliers et des kots (mis le dimanche, d'après la feuille).
+Escaliers et kots : le dimanche (confirmé). Une 5e fille présente fait les tâches, pas les chambres (confirmé).
 
 ## Chambres (4 secteurs, 1 fille chacun)
 - Secteur A : 101, 102, 103, 104, 105, 106, 107, 108, 109
@@ -56,8 +56,11 @@ Pas encore confirmé : jour des escaliers et des kots (mis le dimanche, d'après
 - Poussières + araignées 1er / 2e
 - Couloirs 3e et 4e : plinthes, araignées, aspirer
 
-## Manque encore
-- Durée de chaque tâche
+## Journée type (donnée par la gouvernante)
+- Matin : 1 h de nettoyage commun (tâches du matin → 60 min)
+- Pause 15-20 min
+- Chambres jusqu'à midi, pause 30 min, chambres jusqu'à 15 h
+- Puis 1 h à 1 h 30 de nettoyage (tout le monde 30 min + tournante 60 min ou « si le temps » 30 min)
 
 ## Équipe (message du 3/12/2026)
 - Gouvernante : Cécile
@@ -65,4 +68,4 @@ Pas encore confirmé : jour des escaliers et des kots (mis le dimanche, d'après
 - Étudiantes / flexi : Manon, Eryne, Celia, Charline
 - Règle : une étudiante est toujours avec une fixe dans le même bâtiment.
   - Couvent : secteurs A + B (100, 200, 002)
-  - Autre bâtiment : secteurs C + D (300, 400, 001) — nom à confirmer
+  - Wellness : secteurs C + D (300, 400, 001)

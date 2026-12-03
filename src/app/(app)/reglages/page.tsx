@@ -130,7 +130,7 @@ function ReglagesFilles() {
       </Carte>
       <p className="mt-2 px-1 text-xs text-doux">
         Touchez la pastille pour changer la couleur, et « Fixe / Étudiante » pour changer le statut. Une étudiante est toujours
-        mise avec une fixe dans le même bâtiment (Couvent : 100, 200, 002 · Bâtiment 300-400 : 300, 400, 001).
+        mise avec une fixe dans le même bâtiment (Couvent : 100, 200, 002 · Wellness : 300, 400, 001).
         Désactivez une fille pour la retirer du planning sans perdre son historique.
       </p>
       <Bouton
@@ -646,18 +646,36 @@ function ReglagesGeneral() {
     <>
       <TitreSection>Temps de travail</TitreSection>
       <Carte className="p-4">
-        <Champ label="Pause déduite (minutes)" aide="Retirée du temps disponible pour les journées de 6 h ou plus.">
-          <input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            value={donnees.reglages.pauseMin}
-            onChange={(e) =>
-              modifier((d) => ({ ...d, reglages: { ...d.reglages, pauseMin: Math.max(0, Number(e.target.value)) } }))
-            }
-            className={classeInput}
-          />
-        </Champ>
+        <p className="mb-3 text-[14px] leading-relaxed text-doux">
+          Journée type : 1 h de nettoyage commun, pause du matin, chambres jusqu&apos;à midi, pause de midi, chambres jusqu&apos;à 15 h,
+          puis 1 h à 1 h 30 de nettoyage.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <Champ label="Pause du matin (min)" aide="Dès 4 h de travail.">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              value={donnees.reglages.pauseMatinMin ?? 0}
+              onChange={(e) =>
+                modifier((d) => ({ ...d, reglages: { ...d.reglages, pauseMatinMin: Math.max(0, Number(e.target.value)) } }))
+              }
+              className={classeInput}
+            />
+          </Champ>
+          <Champ label="Pause de midi (min)" aide="Dès 6 h de travail.">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              value={donnees.reglages.pauseMin}
+              onChange={(e) =>
+                modifier((d) => ({ ...d, reglages: { ...d.reglages, pauseMin: Math.max(0, Number(e.target.value)) } }))
+              }
+              className={classeInput}
+            />
+          </Champ>
+        </div>
       </Carte>
 
       <TitreSection>💾 Sauvegarde</TitreSection>

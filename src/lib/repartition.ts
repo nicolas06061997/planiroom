@@ -29,8 +29,9 @@ import type {
 
 /** Nombre de jours d'historique pris en compte pour la rotation. */
 const JOURS_HISTORIQUE = 28;
-/** Une pause n'est déduite que pour les shifts d'au moins 6 h. */
+/** Pause de midi pour les shifts d'au moins 6 h, pause du matin dès 4 h. */
 const SEUIL_PAUSE_MIN = 6 * 60;
+const SEUIL_PAUSE_MATIN = 4 * 60;
 
 export interface FillePresente {
   employee: Employee;
@@ -45,7 +46,8 @@ export function shiftDe(d: Donnees, employeeId: string, date: ISODate): Shift | 
 
 export function capacite(d: Donnees, shift: Shift): number {
   const brut = dureeShift(shift.debut, shift.fin);
-  const pause = brut >= SEUIL_PAUSE_MIN ? d.reglages.pauseMin : 0;
+  const pause =
+    (brut >= SEUIL_PAUSE_MIN ? d.reglages.pauseMin : 0) + (brut >= SEUIL_PAUSE_MATIN ? d.reglages.pauseMatinMin ?? 0 : 0);
   return Math.max(brut - pause, 30);
 }
 

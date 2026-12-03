@@ -60,19 +60,23 @@ const chambres = chambresHotel();
 const T = [0, 1, 2, 3, 4, 5, 6] as JourSemaine[];
 const LUN = 0, MAR = 1, MER = 2, JEU = 3, VEN = 4, SAM = 5, DIM = 6;
 
-/** Tâches des feuilles de la gouvernante. Durées = estimations, à corriger dans Réglages. */
+/**
+ * Tâches des feuilles de la gouvernante.
+ * Journée type : 1 h de nettoyage commun le matin, pause 15-20 min, chambres jusqu'à midi,
+ * pause 30 min, chambres jusqu'à 15 h, puis 1 h à 1 h 30 de nettoyage (tout le monde + tournante).
+ */
 export function tachesHotel(): Tache[] {
   const m = (id: string, nom: string, heure: string, groupe: string, jours: JourSemaine[]): Tache => ({
-    id, nom, dureeMin: 30, jours, penible: true, active: true, genre: "matin", heure, groupe,
+    id, nom, dureeMin: 60, jours, penible: true, active: true, genre: "matin", heure, groupe,
   });
   const tous = (id: string, nom: string, jour: JourSemaine): Tache => ({
-    id, nom, dureeMin: 15, jours: [jour], penible: false, active: true, genre: "tous",
+    id, nom, dureeMin: 30, jours: [jour], penible: false, active: true, genre: "tous",
   });
   const tour = (id: string, nom: string, dureeMin: number, jours: JourSemaine[], personnes = 1, groupe?: string): Tache => ({
     id, nom, dureeMin, jours, penible: true, active: true, genre: "une", personnes, groupe,
   });
   const sect = (id: string, nom: string, secteur: string, jours: JourSemaine[]): Tache => ({
-    id, nom, dureeMin: 20, jours, penible: false, active: true, genre: "secteur", secteur,
+    id, nom, dureeMin: 30, jours, penible: false, active: true, genre: "secteur", secteur,
   });
   const calme = (id: string, nom: string): Tache => ({
     id, nom, dureeMin: 30, jours: T, penible: false, active: true, genre: "calme",
@@ -98,11 +102,11 @@ export function tachesHotel(): Tache[] {
     tous("tous-sam", "Arrière TV + plateau café + poubelle", SAM),
     tous("tous-dim", "Appuis de fenêtre", DIM),
     // Tournante
-    tour("tour-linge", "Linge", 30, [LUN, JEU]),
-    tour("tour-sport", "Salle de sport", 30, [MAR], 2),
-    tour("tour-sem-petites", "Salle séminaire (2 petites) + couloir -1, escalier", 45, [MER]),
-    tour("tour-sem-grande", "Salle séminaire (grande salle)", 45, [VEN]),
-    tour("tour-couvent", "Escaliers couvent + wellness", 45, [SAM]),
+    tour("tour-linge", "Linge", 60, [LUN, JEU]),
+    tour("tour-sport", "Salle de sport", 60, [MAR], 2),
+    tour("tour-sem-petites", "Salle séminaire (2 petites) + couloir -1, escalier", 60, [MER]),
+    tour("tour-sem-grande", "Salle séminaire (grande salle)", 60, [VEN]),
+    tour("tour-couvent", "Escaliers couvent + wellness", 60, [SAM]),
     // Par secteur (dimanche)
     sect("kot-1", "Kot(s) du 1er étage", "A", [DIM]),
     sect("kot-2", "Kot(s) du 2e étage", "B", [DIM]),
@@ -119,12 +123,12 @@ export function tachesHotel(): Tache[] {
 const taches = tachesHotel();
 
 /** Version de la liste chambres / tâches (voir normaliser dans store.tsx). */
-export const MODELE = 3;
+export const MODELE = 4;
 
 const lingeComplet = { taies: 2, draps: 2, housses: 1, grandes: 2, petites: 2, tapis: 1 };
 
 /** Modèles d'horaires : [début, fin] ou null = congé, du lundi au dimanche. */
-const J: [string, string] = ["08:00", "14:00"];
+const J: [string, string] = ["08:00", "16:30"];
 const C: [string, string] = ["08:00", "12:00"];
 const modeles: Record<string, ([string, string] | null)[]> = {
   e3: [J, J, null, J, J, null, J],
@@ -218,7 +222,7 @@ export function creerDonneesExemple(): Donnees {
       { id: "tapis", nom: "Tapis" },
     ],
     taches,
-    reglages: { pauseMin: 30, nomGouvernante: "Cécile" },
+    reglages: { pauseMin: 30, pauseMatinMin: 20, nomGouvernante: "Cécile" },
     shifts: [...shiftsPourSemaine(lundi), ...shiftsPourSemaine(lundiSuivant)],
     envois,
     chambresDuJour: Object.fromEntries(jours.map((d) => [d, chambresPourDate(d)])),

@@ -87,6 +87,20 @@ export function normaliser(d: Donnees): Donnees {
     n.envois = [];
     n.reglages = { ...n.reglages, nomGouvernante: n.reglages.nomGouvernante ?? "Cécile" };
   }
+  // Journée type (durées données par la gouvernante) : nouvelles durées des tâches,
+  // pause du matin, horaires d'essai 8 h – 16 h 30. Les durées déjà modifiées sont gardées.
+  if (modele < 4) {
+    const parDefaut = new Map(tachesHotel().map((t) => [t.id, t.dureeMin]));
+    const anciennes: Record<string, number> = { matin: 30, tous: 15, secteur: 20 };
+    n.taches = n.taches.map((t) => {
+      const nouvelle = parDefaut.get(t.id);
+      const ancienne = t.genre === "une" ? [30, 45].includes(t.dureeMin) : anciennes[t.genre ?? ""] === t.dureeMin;
+      return nouvelle !== undefined && ancienne ? { ...t, dureeMin: nouvelle } : t;
+    });
+    n.reglages = { ...n.reglages, pauseMatinMin: n.reglages.pauseMatinMin ?? 20 };
+    const lundis = [...new Set(n.shifts.map((x) => mondayOf(x.date)))];
+    n.shifts = lundis.flatMap(shiftsPourSemaine);
+  }
   if (modele < MODELE) {
     n.repartitions = {};
     n.modele = MODELE;

@@ -39,7 +39,7 @@ export const SECTEURS = ["A", "B", "C", "D"] as const;
 /** Bâtiments : deux secteurs chacun. Une étudiante doit y être avec une fixe. */
 export const BATIMENTS = [
   { id: "couvent", nom: "Couvent", secteurs: ["A", "B"] },
-  { id: "hotel", nom: "Bâtiment 300-400", secteurs: ["C", "D"] },
+  { id: "wellness", nom: "Wellness", secteurs: ["C", "D"] },
 ] as const;
 
 export const batimentDe = (secteur: string | undefined) =>
@@ -96,8 +96,10 @@ export interface Tache {
 }
 
 export interface Reglages {
-  /** Pause déduite du temps de travail disponible (minutes). */
+  /** Pause de midi (minutes), déduite des journées de 6 h ou plus. */
   pauseMin: number;
+  /** Pause du matin (minutes), après le nettoyage commun, déduite des journées de 4 h ou plus. */
+  pauseMatinMin?: number;
   /** Prénom de la gouvernante (affiché dans les messages et à la connexion). */
   nomGouvernante?: string;
 }
