@@ -61,6 +61,7 @@ Escaliers et kots : le dimanche (confirmé). Une 5e fille présente fait les tâ
 - Pause 15-20 min
 - Chambres jusqu'à midi, pause 30 min, chambres jusqu'à 15 h
 - Puis 1 h à 1 h 30 de nettoyage (tout le monde 30 min + tournante 60 min ou « si le temps » 30 min)
+- Confirmé : kots, escaliers, « tout le monde » et tournante se font en fin de journée, après les chambres.
 
 ## Équipe (message du 3/12/2026)
 - Gouvernante : Cécile
