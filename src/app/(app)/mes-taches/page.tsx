@@ -9,6 +9,7 @@ import { SelecteurFille, useFilleCourante } from "@/components/SelecteurFille";
 import { EnTete, Page } from "@/components/shell";
 import {
   Anneau,
+  Avatar,
   Bouton,
   BoutonIcone,
   Carte,
@@ -17,10 +18,12 @@ import {
   cx,
   EtatVide,
   Feuille,
+  teinte,
   TitreSection,
 } from "@/components/ui";
 import { formatDuree, formatHeure, formatJourLong, today } from "@/lib/dates";
 import { dureeMenage, shiftDe } from "@/lib/repartition";
+import { batimentDe } from "@/lib/types";
 import { estChef, useStore } from "@/lib/store";
 import type { CarteFille } from "@/lib/types";
 
@@ -36,6 +39,13 @@ const NOTES_RAPIDES = [
 type CibleNote = { genre: "chambre" | "tache"; id: string } | { genre: "journee" };
 
 const salutation = () => (new Date().getHours() < 18 ? "Bonjour" : "Bonsoir");
+
+/** "08:00" -> "8h", "08:30" -> "8h30" */
+const heureCourte = (h: string | null) => {
+  if (!h) return "";
+  const [hh, mm] = h.split(":");
+  return `${Number(hh)}h${mm === "00" ? "" : mm}`;
+};
 
 export default function MesTachesPage() {
   const { donnees, session, modifierCartes } = useStore();
@@ -54,6 +64,15 @@ export default function MesTachesPage() {
   const rep = visibleLe(date);
   const carte = rep?.cartes.find((c) => c.employeeId === employeeId);
   const shift = employeeId ? shiftDe(donnees, employeeId, date) : undefined;
+  // Les coéquipières = les filles du même bâtiment ce jour-là (pour savoir avec qui on est).
+  const batiment = carte?.secteur ? batimentDe(carte.secteur) : undefined;
+  const coequipieres =
+    rep && batiment
+      ? rep.cartes
+          .filter((c) => c.employeeId !== employeeId && c.secteur && batimentDe(c.secteur) === batiment)
+          .map((c) => ({ emp: donnees.employees.find((e) => e.id === c.employeeId), s: shiftDe(donnees, c.employeeId, date) }))
+          .filter((x): x is { emp: NonNullable<typeof x.emp>; s: typeof x.s } => !!x.emp)
+      : [];
   const numero = (id: string) => donnees.chambres.find((c) => c.id === id)?.numero ?? "?";
   const tache = (id: string) => donnees.taches.find((t) => t.id === id);
 
@@ -212,6 +231,33 @@ export default function MesTachesPage() {
           </Carte>
         ) : (
           <>
+            {batiment && (
+              <>
+                <TitreSection>👯 Avec toi aujourd&apos;hui · {batiment.nom}</TitreSection>
+                <Carte className="p-4">
+                  {coequipieres.length === 0 ? (
+                    <p className="text-[15px] text-doux">Tu es seule dans ce bâtiment aujourd&apos;hui.</p>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      {coequipieres.map(({ emp, s: sh }) => (
+                        <div key={emp.id} className="flex items-center gap-3">
+                          <Avatar prenom={emp.prenom} couleur={emp.couleur} taille={40} />
+                          <span className="min-w-0 flex-1 text-[16px] font-semibold text-encre">{emp.prenom}</span>
+                          {sh && !sh.conge && sh.debut && (
+                            <span
+                              className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[14px] font-bold tabular-nums"
+                              style={{ background: teinte(emp.couleur, 0.14), color: emp.couleur }}
+                            >
+                              {heureCourte(sh.debut)} – {heureCourte(sh.fin)}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Carte>
+              </>
+            )}
             {listeTaches("☀️ Nettoyage commun", carte.taches.filter((t) => estMatin(t.tacheId)))}
             <TitreSection action={<span className="text-[13px] font-medium text-doux">{carte.chambres.length} à faire</span>}>
               🧹 Mes chambres{carte.secteur ? ` · secteur ${carte.secteur}` : ""}
