@@ -15,7 +15,7 @@
  * Vu une fois par personne (`planiroom:tuto:<clé>`), puis « Revoir le tutoriel »
  * dans ⚙️.
  */
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
@@ -203,33 +203,51 @@ function OverlayTuto({
   onFermer: () => void;
 }) {
   const [monte, setMonte] = useState(false);
+  const bulleRef = useRef<HTMLDivElement>(null);
+  const [bulleH, setBulleH] = useState(230);
   useEffect(() => setMonte(true), []);
+  // Mesure la hauteur réelle de la bulle (le texte change à chaque étape).
+  useLayoutEffect(() => {
+    if (bulleRef.current) setBulleH(bulleRef.current.offsetHeight);
+  }, [etape, rect]);
   if (!monte) return null;
 
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const pad = 8;
+  const gap = 20; // espace garanti entre l'élément et la bulle
+  const fl = 30; // place pour la flèche
+  const marge = 14; // marge écran haut/bas
   const accent = rose ? "#E8788A" : "rgb(var(--c-primaire, 184 92 56))";
 
-  // Position de la bulle.
   const largeur = Math.min(300, vw - 32);
   let bulleTop: number;
   let fleche: "haut" | "bas" | null = null;
   let flecheGauche = vw / 2;
+
   if (rect) {
     const spotBas = rect.bottom + pad;
     const spotHaut = rect.top - pad;
-    if (vh - spotBas > 230) {
-      bulleTop = spotBas + 18;
+    const placeDessous = vh - spotBas;
+    const placeDessus = spotHaut;
+    const besoin = bulleH + gap + fl + marge;
+    if (placeDessous >= besoin) {
+      // La bulle tient sous l'élément.
+      bulleTop = spotBas + gap + fl;
       fleche = "haut";
-    } else {
-      bulleTop = Math.max(16, spotHaut - 18 - 200);
+    } else if (placeDessus >= besoin) {
+      // Sinon au-dessus (cas des boutons tout en bas) : jamais par-dessus l'élément.
+      bulleTop = spotHaut - gap - fl - bulleH;
       fleche = "bas";
+    } else {
+      // Ni l'un ni l'autre : on prend le plus grand espace, sans flèche.
+      bulleTop = placeDessous >= placeDessus ? Math.min(spotBas + gap, vh - bulleH - marge) : Math.max(marge, spotHaut - gap - bulleH);
     }
     flecheGauche = Math.min(Math.max(rect.left + rect.width / 2, 40), vw - 40);
   } else {
-    bulleTop = vh / 2 - 90;
+    bulleTop = Math.max(marge, vh / 2 - bulleH / 2);
   }
+  bulleTop = Math.min(Math.max(bulleTop, marge), vh - bulleH - marge);
   const bulleGauche = Math.min(Math.max((rect ? rect.left + rect.width / 2 : vw / 2) - largeur / 2, 16), vw - largeur - 16);
 
   const dernier = index + 1 >= total;
@@ -253,13 +271,13 @@ function OverlayTuto({
         <div className="pointer-events-auto absolute inset-0" style={{ background: "rgba(30,20,16,0.74)" }} />
       )}
 
-      {/* Flèche. */}
+      {/* Flèche entre la bulle et l'élément. */}
       {fleche && (
         <div
           className="absolute text-3xl text-white"
           style={{
             left: flecheGauche - 12,
-            top: fleche === "haut" ? bulleTop - 30 : bulleTop + 206,
+            top: fleche === "haut" ? bulleTop - fl - 2 : bulleTop + bulleH + 2,
             filter: "drop-shadow(0 2px 3px rgba(0,0,0,.4))",
           }}
         >
@@ -269,6 +287,7 @@ function OverlayTuto({
 
       {/* Bulle. */}
       <div
+        ref={bulleRef}
         className="absolute rounded-3xl bg-white p-5 shadow-flottant"
         style={{ left: bulleGauche, top: bulleTop, width: largeur }}
       >
@@ -283,7 +302,17 @@ function OverlayTuto({
         <div className="mb-2 text-4xl">{etape.emoji}</div>
         <p className="text-[19px] font-extrabold leading-tight text-encre">{etape.titre}</p>
         <p className="mt-2 text-[15px] leading-relaxed text-doux">{etape.texte}</p>
-        <div className="mt-4 flex items-center justify-between">
+        {/* Points de progression (dans la bulle). */}
+        <div className="mt-4 flex justify-center gap-1.5">
+          {Array.from({ length: total }).map((_, k) => (
+            <span
+              key={k}
+              className="h-2 rounded-full transition-all"
+              style={{ width: k === index ? 20 : 8, background: k === index ? accent : "#e3d6cd" }}
+            />
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-between">
           <span className="text-[13px] font-bold text-pale">
             {index + 1} / {total}
           </span>
@@ -303,17 +332,6 @@ function OverlayTuto({
             </button>
           </div>
         </div>
-      </div>
-
-      {/* Points de progression. */}
-      <div className="absolute inset-x-0 flex justify-center gap-1.5" style={{ top: bulleTop + 218 }}>
-        {Array.from({ length: total }).map((_, k) => (
-          <span
-            key={k}
-            className="h-2 rounded-full transition-all"
-            style={{ width: k === index ? 20 : 8, background: k === index ? "#fff" : "rgba(255,255,255,.45)" }}
-          />
-        ))}
       </div>
     </div>,
     document.body
