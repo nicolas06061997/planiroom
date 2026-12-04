@@ -482,7 +482,7 @@ export function Repartition({ date }: { date: string }) {
                 </>
               ) : (
                 <>
-                  <Bouton variante="secondaire" taille="grand" icone={<Pencil className="h-4.5 w-4.5" />} onClick={() => setEdition(true)}>
+                  <Bouton data-tuto="modifier" variante="secondaire" taille="grand" icone={<Pencil className="h-4.5 w-4.5" />} onClick={() => setEdition(true)}>
                     Modifier
                   </Bouton>
                   <Bouton taille="grand" className="min-w-0 flex-1 whitespace-nowrap" icone={<Send className="h-4.5 w-4.5" />} onClick={() => setConfirmation(true)}>

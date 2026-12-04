@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Lightbulb,
   CalendarClock,
+  HelpCircle,
   House,
   CalendarDays,
   Cloud,
@@ -31,6 +32,7 @@ import { EcranRecuperation } from "./EcranRecuperation";
 import { LigneNotifications } from "./CarteNotifications";
 import { FeuilleApparence, FondEcran, RestaurerProfil } from "./Apparence";
 import { EcranInstallation, estInstallee } from "./Installation";
+import { Tutoriel, useTutoriel } from "./Tutoriel";
 import { Avatar, BoutonIcone, cx, Feuille } from "./ui";
 
 const ONGLETS = [
@@ -65,6 +67,7 @@ export function BarreNavigation() {
             <li key={href}>
               <Link
                 href={href}
+                data-tuto={`nav-${href.replace(/\//g, "")}`}
                 aria-current={actif ? "page" : undefined}
                 className={cx(
                   "flex min-h-18 flex-col items-center justify-center gap-1 whitespace-nowrap text-[11px] font-semibold transition-colors xs:text-[12px]",
@@ -168,6 +171,7 @@ function PuceSynchro() {
 
 export function MenuProfil() {
   const { session, setSession, donnees, synchro } = useStore();
+  const { demarrer } = useTutoriel();
   const router = useRouter();
   const [ouvert, setOuvert] = useState(false);
   const [install, setInstall] = useState(false);
@@ -186,6 +190,7 @@ export function MenuProfil() {
     <>
       <button
         type="button"
+        data-tuto="profil"
         onClick={() => setOuvert(true)}
         aria-label="Réglages et profil"
         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[22px] shadow-carte transition active:scale-95"
@@ -226,6 +231,16 @@ export function MenuProfil() {
             </LigneMenu>
           )}
           <LigneNotifications />
+          <LigneMenu
+            icone={<HelpCircle className="h-5 w-5" />}
+            onClick={() => {
+              setOuvert(false);
+              setTimeout(demarrer, 250);
+            }}
+          >
+            Revoir le tutoriel
+            <span className="block text-[13px] font-normal text-doux">Visite guidée de l&apos;appli</span>
+          </LigneMenu>
           {session.role !== "admin" && (
             <LigneMenu
               icone={<Lightbulb className="h-5 w-5" />}
@@ -356,15 +371,17 @@ export function Coquille({ children }: { children: ReactNode }) {
   if (pret && attenteDonnees) return <EcranRecuperation />;
   if (!pret || !session) return <Chargement />;
   return (
-    <div className={cx("min-h-ecran relative isolate", !pleinEcran && "pb-nav")}>
-      <FondEcran />
-      <RestaurerProfil />
-      {children}
-      {!pleinEcran && <BarreNavigation />}
-      <AlerteMessages />
-      <BandeauHorsLigne pleinEcran={pleinEcran} />
-      <BandeauMiseAJour />
-    </div>
+    <Tutoriel>
+      <div className={cx("min-h-ecran relative isolate", !pleinEcran && "pb-nav")}>
+        <FondEcran />
+        <RestaurerProfil />
+        {children}
+        {!pleinEcran && <BarreNavigation />}
+        <AlerteMessages />
+        <BandeauHorsLigne pleinEcran={pleinEcran} />
+        <BandeauMiseAJour />
+      </div>
+    </Tutoriel>
   );
 }
 

@@ -216,12 +216,13 @@ export default function MesTachesPage() {
             <TitreSection action={<span className="text-[13px] font-medium text-doux">{carte.chambres.length} à faire</span>}>
               🧹 Mes chambres{carte.secteur ? ` · secteur ${carte.secteur}` : ""}
             </TitreSection>
-            <Carte className="overflow-hidden">
+            <Carte className="overflow-hidden" data-tuto="mes-chambres">
               {carte.chambres.length === 0 && <p className="p-5 text-[15px] text-pale">Aucune chambre aujourd&apos;hui.</p>}
               {carte.chambres.map((c, i) => (
                 <Ligne
                   key={c.chambreId}
                   premiere={i === 0}
+                  tuto={i === 0}
                   fait={c.fait}
                   onBasculer={() => basculerChambre(c.chambreId)}
                   onNote={() => ouvrirNote({ genre: "chambre", id: c.chambreId })}
@@ -320,6 +321,7 @@ function Ligne({
   detail,
   note,
   premiere,
+  tuto,
 }: {
   fait: boolean;
   onBasculer: () => void;
@@ -328,6 +330,8 @@ function Ligne({
   detail: string;
   note?: string;
   premiere?: boolean;
+  /** Première chambre : sert de repère au tutoriel. */
+  tuto?: boolean;
 }) {
   return (
     <div className={cx("transition-colors", !premiere && "border-t border-black/5", fait && "bg-primaire-clair/40")}>
@@ -337,6 +341,7 @@ function Ligne({
           onClick={onBasculer}
           role="checkbox"
           aria-checked={fait}
+          data-tuto={tuto ? "coche" : undefined}
           className="flex min-h-[4.5rem] flex-1 items-center gap-4 pl-4 text-left"
         >
           <span
@@ -350,7 +355,7 @@ function Ligne({
           <span className={cx("min-w-0 flex-1 text-encre transition-opacity", fait && "opacity-45")}>{titre}</span>
           <span className="text-[13px] text-doux tabular-nums">{detail}</span>
         </button>
-        <BoutonIcone label="Ajouter une note" onClick={onNote} className={note ? "text-conge" : "text-pale"}>
+        <BoutonIcone label="Ajouter une note" onClick={onNote} data-tuto={tuto ? "note" : undefined} className={note ? "text-conge" : "text-pale"}>
           <StickyNote className="h-5 w-5" />
         </BoutonIcone>
       </div>

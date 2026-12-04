@@ -5,7 +5,7 @@
  * Changer un style ici le change dans toute l'appli.
  */
 import { X } from "lucide-react";
-import { useEffect, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useEffect, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 export function cx(...classes: (string | false | null | undefined)[]) {
@@ -90,13 +90,14 @@ export function Carte({
   children,
   className,
   style,
-}: {
+  ...props
+}: HTMLAttributes<HTMLElement> & {
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
 }) {
   return (
-    <section style={style} className={cx("rounded-3xl border border-black/[0.04] bg-carte shadow-carte", className)}>
+    <section {...props} style={style} className={cx("rounded-3xl border border-black/[0.04] bg-carte shadow-carte", className)}>
       {children}
     </section>
   );

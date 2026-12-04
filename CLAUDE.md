@@ -88,6 +88,12 @@ Le design s'inspire de l'appli Céline (carte d'accueil en dégradé, cartes tr�
   horloge sur les messages pas encore envoyés (`enAttente` du store, alimenté par `Synchro`).
 - Mises à jour : `public/version.json` écrit au build ; l'appli recharge une fois par version, sinon bandeau. SW `public/sw.js?v=VERSION`.
 - Installation : `src/components/Installation.tsx` (iPhone Safari / WhatsApp → x-safari-https, Android → invite ou intent Chrome), « Plus tard » = 24 h.
+- Tutoriel guidé : `src/components/Tutoriel.tsx` (monté dans `Coquille`). Visite guidée qui ouvre la vraie page (router.push),
+  assombrit le fond, entoure l'élément visé (trou + bordure blanche + flèche) et affiche une bulle. Deux parcours :
+  `etapesChef` (gouvernante / admin) et `etapesFille`. Les éléments portent `data-tuto="…"` : `nav-horaire`/`nav-messages`
+  (nav), `profil` (⚙️, shell.tsx), `modifier` (Repartition.tsx), `coche`/`note`/`mes-chambres` (mes-taches). Élément absent
+  → bulle au centre (repli). Vu 1×/personne (`planiroom:tuto:<role>:<employeeId>`), relançable via ⚙️ → « Revoir le tutoriel »
+  (`useTutoriel().demarrer`). `Carte` transmet maintenant les props HTML (pour `data-tuto`).
 
 ## Rôles
 - Gouvernante (Cécile) = tous les droits DANS L'APPLI : tout (planning, répartition, réglages) ; dans la répartition elle peut déplacer, ajouter
